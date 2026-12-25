@@ -534,6 +534,25 @@ class GUI:
         if page is None:
             return
         title, rows = None, []
+        descriptions = {
+            "Recordings": "Test audio samples",
+            "Recording Accuracy": "Correctly classified recordings",
+            "Balanced Accuracy": "Mean recall across both classes",
+            "Speakers": "Unseen test speakers",
+            "Speaker Accuracy": "Correct speakers by majority vote",
+            "Learning Rate": "Boosting step size",
+            "Max Depth": "Maximum tree depth",
+            "N Estimators": "Number of boosting rounds",
+            "Objective": "Binary classification loss",
+            "Scale Pos Weight": "Weight of the male class",
+            "Tree Method": "Histogram-based tree construction",
+            "Best Iteration": "Round with lowest validation loss",
+            "Decision Threshold": "Male-class probability cutoff",
+            "Training Accuracy": "Training accuracy at cutoff 0.5",
+            "Training Log Loss": "Training probability error",
+            "Validation Accuracy": "Validation accuracy at cutoff 0.5",
+            "Validation Log Loss": "Validation probability error",
+        }
         for line in lines:
             line = line.strip()
             if not line:
@@ -544,7 +563,11 @@ class GUI:
                 title, rows = line.removeprefix("Saved "), []
             else:
                 name, separator, value = line.partition(":")
-                rows.append((name.replace("_", " ").title(), value.strip() if separator else ""))
+                name = name.replace("_", " ").title()
+                value = value.strip() if separator else ""
+                if name in descriptions:
+                    value += "  —  " + descriptions[name]
+                rows.append((name, value))
         if rows:
             self.info_section(page, title or "Results", rows)
 
