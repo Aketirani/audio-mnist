@@ -50,21 +50,8 @@ class TestDataSplitting(unittest.TestCase):
 
     def test_split(self):
         combined_df = pd.concat([self.train_df, self.val_df, self.test_df])
-        train_df, val_df, test_df = self.data_split.split(
-            combined_df, "label", self.test_size, self.val_size
-        )
-        self.assertEqual(
-            train_df["label"].value_counts(normalize=True).values.tolist(),
-            combined_df["label"].value_counts(normalize=True).values.tolist(),
-        )
-        self.assertEqual(
-            val_df["label"].value_counts(normalize=True).values.tolist(),
-            combined_df["label"].value_counts(normalize=True).values.tolist(),
-        )
-        self.assertEqual(
-            test_df["label"].value_counts(normalize=True).values.tolist(),
-            combined_df["label"].value_counts(normalize=True).values.tolist(),
-        )
+        with self.assertRaisesRegex(ValueError, "Speaker IDs required"):
+            self.data_split.split(combined_df, "label", self.val_size, self.test_size)
 
     def test_speaker_disjoint_split(self):
         df = pd.DataFrame(
