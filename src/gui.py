@@ -54,6 +54,7 @@ class GUI:
             "stop": "#B54842",
             "run_disabled": "#ADCBBB",
             "stop_disabled": "#E3B7B5",
+            "navigation": "#EDEFF2",
         }
         self.selected = [False] * len(self.modes)
         self.process = None
@@ -303,7 +304,7 @@ class GUI:
         header.columnconfigure(2, minsize=90)
         self.button(
             header, "Back", self.show_main, icon="previous", compound=tk.LEFT,
-            bg="#F5F7FA", activebackground="#F5F7FA",
+            bg=self.colors["navigation"], activebackground=self.colors["navigation"],
         ).grid(row=0, column=0, sticky="ew")
         self.label(header, title, bold=True, size=17).grid(row=0, column=1)
         tk.Frame(header, width=90, bg=header["bg"]).grid(row=0, column=2)
@@ -612,7 +613,7 @@ class GUI:
         )):
             self.button(
                 buttons, name, lambda offset=offset: self.change_plot(offset),
-                icon=icon, compound=tk.LEFT, bg="#EDEFF2", activebackground="#EDEFF2",
+                icon=icon, compound=tk.LEFT, bg=self.colors["navigation"], activebackground=self.colors["navigation"],
             ).grid(row=0, column=i, sticky="ew", padx=3, ipady=3)
             buttons.columnconfigure(i, weight=1, uniform="navigation")
         self.plot_label.pack(fill=tk.BOTH, expand=True)

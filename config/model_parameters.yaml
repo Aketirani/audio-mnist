@@ -1,5 +1,6 @@
-learning_rate: 0.1          # Learning Rate
-max_depth: 9                # Max Depth Of Tree
-n_estimators: 300           # Number Of Estimators
-objective: binary:logistic  # Objective Function
-tree_method: hist           # Tree Method
+learning_rate: 0.01
+max_depth: 3
+n_estimators: 200
+objective: binary:logistic
+scale_pos_weight: 0.25
+tree_method: hist

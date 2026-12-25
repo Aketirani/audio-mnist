@@ -23,7 +23,11 @@ class Setup:
     def read_file(filepath: str, filename: str) -> dict:
         """Read a YAML file."""
         overrides = json.loads(os.environ.get("AUDIOMNIST_PARAMETERS", "{}"))
-        key = "config" if filename == "config.yaml" and os.path.basename(filepath) == "config" else filename
+        key = (
+            "config"
+            if filename == "config.yaml" and os.path.basename(filepath) == "config"
+            else filename
+        )
         if key in overrides:
             return overrides[key]
         with open(os.path.join(filepath, filename), encoding="utf-8") as file:
@@ -51,7 +55,6 @@ class Setup:
 
     def set_plot_path(self) -> str:
         return self._path("plots")
-
 
     def set_result_path(self) -> str:
         return self._path("results")

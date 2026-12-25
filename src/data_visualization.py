@@ -19,11 +19,28 @@ class DataVisualization:
     def __init__(self, plot_path: str):
         """Initialize the class."""
         self.plot_path = plot_path
+        plt.rcParams.update({
+            "figure.figsize": (7.5, 4.5),
+            "figure.facecolor": "white",
+            "axes.facecolor": "white",
+            "axes.labelcolor": "#333333",
+            "xtick.color": "#333333",
+            "ytick.color": "#333333",
+            "font.size": 12,
+            "grid.alpha": 0.15,
+            "lines.linewidth": 1.25,
+            "axes.prop_cycle": plt.cycler(color=[
+                "#374151", "#2563EB", "#EA580C", "#16A34A", "#0891B2",
+                "#9333EA", "#DB2777",
+            ]),
+        })
 
     def _save_plot(self, plot_name):
         path = os.path.join(self.plot_path, plot_name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        plt.savefig(path, bbox_inches="tight", facecolor="white")
+        # Limit large feature grids to a practical image size.
+        dpi = min(150, 16000 / max(plt.gcf().get_size_inches()))
+        plt.savefig(path, dpi=dpi, bbox_inches="tight", facecolor="white")
         plt.close()
 
     def plot_audio(
@@ -36,12 +53,13 @@ class DataVisualization:
             plt.title("Audio Signal")
             plt.xlabel("Time (s)")
             plt.ylabel("Amplitude")
+            plt.grid(True)
             self._save_plot(plot_name)
 
     def plot_stft(
         self, sr: int, audio_data: np.ndarray, plot_name: str, plot_flag: int = 1
     ) -> None:
-        """Plots the stft signal and saves it."""
+        """Plots the STFT signal and saves it."""
         if plot_flag:
             audio_data = audio_data.astype(float)
             stft = librosa.stft(audio_data)
@@ -58,16 +76,19 @@ class DataVisualization:
 
     def plot_corr_matrix(self, corr_matrix: pd.DataFrame, plot_name: str) -> None:
         """Plots the correlation matrix and saves it."""
+        plt.figure(figsize=(18, 16))
         sns.heatmap(
             corr_matrix,
             annot=True,
             fmt=".2f",
             cmap="coolwarm",
             center=0,
-            annot_kws={"size": 12},
-            cbar_kws={"shrink": 0.22},
+            annot_kws={"size": 6},
+            cbar_kws={"shrink": 0.8},
         )
         plt.title("Correlation Matrix")
+        plt.xticks(fontsize=7, rotation=90)
+        plt.yticks(fontsize=7, rotation=0)
         plt.gca().set_aspect("equal", adjustable="box")
         self._save_plot(plot_name)
 
@@ -75,24 +96,26 @@ class DataVisualization:
         self, x: np.ndarray, y_train: np.ndarray, y_val: np.ndarray, plot_name: str
     ) -> None:
         """Plots the loss and saves it."""
-        plt.plot(x, y_train, label="Training", color="#0284C7")
-        plt.plot(x, y_val, label="Validation", color="#D97706")
+        plt.plot(x, y_train, label="Training", color="#2563EB")
+        plt.plot(x, y_val, label="Validation", color="#EA580C")
         plt.title("Log Loss")
         plt.xlabel("Iteration")
         plt.ylabel("Loss")
-        plt.legend(loc="upper right", ncol=2)
+        plt.grid(True)
+        plt.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2, frameon=False)
         self._save_plot(plot_name)
 
     def plot_accuracy(
         self, x: np.ndarray, y_train: np.ndarray, y_val: np.ndarray, plot_name: str
     ) -> None:
         """Plots the accuracy and saves it."""
-        plt.plot(x, y_train, label="Training", color="#0284C7")
-        plt.plot(x, y_val, label="Validation", color="#D97706")
+        plt.plot(x, y_train, label="Training", color="#2563EB")
+        plt.plot(x, y_val, label="Validation", color="#EA580C")
         plt.title("Accuracy")
         plt.xlabel("Iteration")
         plt.ylabel("Accuracy")
-        plt.legend(loc="upper right", ncol=2)
+        plt.grid(True)
+        plt.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2, frameon=False)
         self._save_plot(plot_name)
 
     @staticmethod
@@ -110,6 +133,7 @@ class DataVisualization:
         numeric_columns = df.select_dtypes(include=np.number).columns
         num_columns = len(numeric_columns)
         num_rows = (num_columns + 1) // 2
+        palette = sns.color_palette(["#2563EB", "#EA580C"], n_colors=df[target_column].nunique())
         fig, axes = plt.subplots(num_rows, 2, figsize=(15, 5 * num_rows))
         axes = axes.flatten()
         for i, col in enumerate(numeric_columns):
@@ -119,7 +143,7 @@ class DataVisualization:
                 x=col,
                 hue=target_column,
                 common_norm=False,
-                palette="pastel",
+                palette=palette,
                 ax=ax,
             )
             ax.set_title(f"Distribution of {col.replace('_', ' ').title()}")
@@ -127,6 +151,7 @@ class DataVisualization:
             ax.set_ylabel("Count")
         for i in range(num_columns, num_rows * 2):
             fig.delaxes(axes[i])
+        fig.tight_layout()
         self._save_plot(plot_name)
 
     def plot_column_box(
@@ -136,6 +161,7 @@ class DataVisualization:
         numeric_columns = df.select_dtypes(include=np.number).columns
         num_columns = len(numeric_columns)
         num_rows = (num_columns + 1) // 2
+        palette = sns.color_palette(["#2563EB", "#EA580C"], n_colors=df[target_column].nunique())
         fig, axes = plt.subplots(num_rows, 2, figsize=(15, 5 * num_rows))
         axes = axes.flatten()
         for i, col in enumerate(numeric_columns):
@@ -145,23 +171,27 @@ class DataVisualization:
                 x=target_column,
                 y=col,
                 hue=target_column,
-                palette="pastel",
+                palette=palette,
                 legend=False,
                 ax=ax,
             )
-            ax.set_title(f"Box Plot of {col.replace(chr(95), chr(32)).title()}")
+            ax.set_title(f"Box Plot of {col.replace('_', ' ').title()}")
             ax.set_xlabel(target_column.replace("_", " ").title())
             ax.set_ylabel(col.replace("_", " ").title())
         for i in range(num_columns, num_rows * 2):
             fig.delaxes(axes[i])
+        fig.tight_layout()
         self._save_plot(plot_name)
 
     def plot_feature_importance(
         self, xgb_model: xgb.XGBClassifier, plot_name: str
     ) -> None:
         """Plots the feature importance of the dataset and saves it."""
-        xgb.plot_importance(xgb_model, importance_type="weight")
+        _, ax = plt.subplots(figsize=(7.5, 10))
+        xgb.plot_importance(xgb_model, importance_type="weight", ax=ax, color="#2563EB")
         plt.title("Feature Importance")
+        plt.xlabel("Split Count")
+        plt.ylabel("Feature")
         self._save_plot(plot_name)
 
     def plot_confusion_matrix(
@@ -179,7 +209,7 @@ class DataVisualization:
         )
         plt.title("Confusion Matrix")
         plt.xlabel("Predicted")
-        plt.ylabel("True")
+        plt.ylabel("Actual")
         self._save_plot(plot_name)
 
     def plot_shapley_summary(
