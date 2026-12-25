@@ -14,6 +14,7 @@ from tkinter import filedialog, messagebox, ttk
 
 import yaml
 from PIL import Image, ImageDraw, ImageTk
+from sklearn.metrics import balanced_accuracy_score
 
 from src.setup import Setup
 
@@ -297,11 +298,15 @@ class GUI:
         self.page.pack(fill=tk.BOTH, expand=True)
         header = tk.Frame(self.page, bg=self.colors["white"])
         header.pack(fill=tk.X, pady=(0, 10))
+        header.columnconfigure(0, minsize=90)
+        header.columnconfigure(1, weight=1)
+        header.columnconfigure(2, minsize=90)
         self.button(
-            header, "Back", self.show_main, icon="previous", compound=tk.LEFT
-        ).pack(side=tk.LEFT)
-        self.label(header, title, bold=True, size=17).pack(side=tk.LEFT, expand=True)
-        tk.Frame(header, width=65, bg=header["bg"]).pack(side=tk.RIGHT)
+            header, "Back", self.show_main, icon="previous", compound=tk.LEFT,
+            bg="#F5F7FA", activebackground="#F5F7FA",
+        ).grid(row=0, column=0, sticky="ew")
+        self.label(header, title, bold=True, size=17).grid(row=0, column=1)
+        tk.Frame(header, width=90, bg=header["bg"]).grid(row=0, column=2)
         return self.page
 
     def show_main(self):
@@ -325,13 +330,50 @@ class GUI:
             return file.read().replace("**", "")
 
     def show_data(self):
-        description = (
-            "Audio — 30,000 recordings from 60 speakers.\n"
-            "Prepared — acoustic features extracted from WAV files.\n"
-            "Engineered — selected features used for modeling.\n"
-            "Predicted — test recordings and predicted classes.\n\n"
-        )
-        self.show_text("Data", description + self.read_text("cols"))
+        page = self.create_page("Data")
+        if page is None:
+            return
+        for title, rows in (
+            ("Dataset", [
+                ("Audio", "30,000 recordings of spoken digits from 60 speakers."),
+                ("Prepared", "52 acoustic features extracted from each recording."),
+                ("Engineered", "49 selected features in the current experiment."),
+                ("Predicted", "3,000 test recordings from six unseen speakers."),
+            ]),
+            ("Model Features", [
+                ("Time Domain", "Statistical measures, zero-crossing rate and entropy."),
+                ("Frequency Domain", "FFT statistics, spectral flatness and centroid."),
+                ("Voice Features", "Pitch, spectral bandwidth, roll-off and 13 MFCC means and standard deviations."),
+            ]),
+            ("Classification", [
+                ("Target", "Female (0) and Male (1)."),
+                ("Speaker ID", "Metadata used for speaker-disjoint evaluation."),
+            ]),
+        ):
+            self.info_section(page, title, rows)
+
+    def info_section(self, page, title, rows):
+        section = self.section(title, page)
+        section.columnconfigure(1, weight=1)
+        body = tk.Frame(section, bg=section["bg"])
+        body.pack(fill=tk.X, pady=(4, 2))
+        detailed = any(len(row) == 3 for row in rows)
+        body.columnconfigure(2 if detailed else 1, weight=1)
+        if detailed:
+            body.columnconfigure(1, minsize=125)
+        for i, row in enumerate(rows):
+            name, value = row[:2]
+            self.label(body, name, bold=True, anchor="w", width=22).grid(
+                row=i, column=0, sticky="nw", pady=3
+            )
+            label = self.label(body, value, anchor="w", justify=tk.LEFT)
+            label.grid(row=i, column=1, sticky="ew", pady=3)
+            if detailed:
+                description = self.label(body, row[2] if len(row) == 3 else "", anchor="w", justify=tk.LEFT, fg=self.colors["muted"])
+                description.grid(row=i, column=2, sticky="ew", padx=(8, 0), pady=3)
+                description.bind("<Configure>", lambda event, widget=description: widget.config(wraplength=max(100, event.width)))
+            else:
+                label.bind("<Configure>", lambda event, widget=label: widget.config(wraplength=max(100, event.width)))
 
     def show_parameters(self):
         page = self.create_page("Parameters")
@@ -341,8 +383,24 @@ class GUI:
         footer.pack(side=tk.BOTTOM, fill=tk.X)
         message = self.label(footer, "Changes take effect when you click Apply.")
         message.pack(pady=4)
-        form = tk.Frame(page, bg=self.colors["section"], padx=8, pady=4)
-        form.pack(fill=tk.BOTH, expand=True)
+        canvas = tk.Canvas(page, bg=self.colors["section"], highlightthickness=0)
+        scroll = ttk.Scrollbar(page, orient=tk.VERTICAL, command=canvas.yview)
+        canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        canvas.config(yscrollcommand=scroll.set)
+        form = tk.Frame(canvas, bg=self.colors["section"], padx=8, pady=4)
+        window = canvas.create_window((0, 0), window=form, anchor="nw")
+        def resize_form(event=None):
+            canvas.itemconfigure(window, width=canvas.winfo_width())
+            canvas.configure(scrollregion=canvas.bbox("all"))
+            if form.winfo_reqheight() > canvas.winfo_height():
+                if not scroll.winfo_manager():
+                    scroll.pack(side=tk.RIGHT, fill=tk.Y, before=canvas)
+            elif scroll.winfo_manager():
+                scroll.pack_forget()
+                canvas.yview_moveto(0)
+
+        form.bind("<Configure>", resize_form)
+        canvas.bind("<Configure>", resize_form)
         groups = [
             ("Data Splitting & Feature Engineering", "config",
              [("split", "val"), ("split", "test"), ("seed",), ("threshold", "corr")]),
@@ -362,7 +420,7 @@ class GUI:
             for key in keys:
                 label = {"val": "Validation Fraction", "test": "Test Fraction",
                          "corr": "Correlation Threshold"}.get(key[-1], key[-1].replace("_", " ").title())
-                self.label(form, label, size=10).grid(row=row, column=0, sticky="w")
+                self.label(form, label, bold=True, size=10).grid(row=row, column=0, sticky="w")
                 entry = ttk.Entry(form)
                 entry.grid(row=row, column=1, sticky="ew", pady=1)
                 entry.bind("<KeyRelease>", lambda _: message.config(text="Changes not applied."))
@@ -432,23 +490,28 @@ class GUI:
                 rows = list(csv.DictReader(file))
             target, prediction = self.config["target"], self.config["predicted"]
             if rows:
-                correct = sum(
-                    float(row[target]) == float(row[prediction]) for row in rows
-                )
-                lines.extend(
-                    [
-                        "Saved Predictions",
-                        f"Recordings: {len(rows)}",
-                        f"Recording Accuracy: {correct / len(rows):.2%}",
-                        "Split: "
-                        + (
-                            "speaker IDs available"
-                            if "speaker_id" in rows[0]
-                            else "legacy recording-level"
-                        ),
-                        "",
-                    ]
-                )
+                actual = [int(float(row[target])) for row in rows]
+                predicted = [int(float(row[prediction])) for row in rows]
+                correct = sum(a == p for a, p in zip(actual, predicted))
+                lines.extend([
+                    "Saved Predictions",
+                    f"Recordings: {len(rows)}",
+                    f"Recording Accuracy: {correct / len(rows):.2%}",
+                    f"Balanced Accuracy: {balanced_accuracy_score(actual, predicted):.2%}",
+                ])
+                if "speaker_id" in rows[0]:
+                    speakers = {}
+                    for row, a, p in zip(rows, actual, predicted):
+                        speakers.setdefault(row["speaker_id"], []).append((a, p))
+                    correct = sum(
+                        (sum(p for _, p in records) / len(records) >= 0.5) == records[0][0]
+                        for records in speakers.values()
+                    )
+                    lines.extend([
+                        f"Speakers: {len(speakers)}",
+                        f"Speaker Accuracy: {correct / len(speakers):.2%}",
+                    ])
+                lines.append("")
         except (OSError, KeyError, ValueError) as error:
             lines.extend([f"Predictions unavailable: {error}", ""])
         try:
@@ -465,6 +528,10 @@ class GUI:
             )
             lines.append("\nSaved Model Metrics")
             best = metrics.get("best_iteration")
+            if best is not None:
+                lines.append(f"Best Iteration: {best + 1}")
+            if "decision_threshold" in metrics:
+                lines.append(f"Decision Threshold: {metrics['decision_threshold']:.2f}")
             for key, name in (
                 ("validation_0", "Training"),
                 ("validation_1", "Validation"),
@@ -476,7 +543,44 @@ class GUI:
                     lines.append(f"{name} Log Loss: {values['logloss'][best if best is not None else -1]:.4f}")
         except (OSError, KeyError, TypeError, ValueError) as error:
             lines.append(f"Training metrics unavailable: {error}")
-        self.show_text("Results", "\n".join(lines))
+        page = self.create_page("Results")
+        if page is None:
+            return
+        title, rows = None, []
+        descriptions = {
+            "Recordings": "Test audio samples",
+            "Recording Accuracy": "Correctly classified recordings",
+            "Balanced Accuracy": "Mean recall across both classes",
+            "Speakers": "Unseen test speakers",
+            "Speaker Accuracy": "Correct speakers by majority vote",
+            "Learning Rate": "Boosting step size",
+            "Max Depth": "Maximum tree depth",
+            "N Estimators": "Number of boosting rounds",
+            "Objective": "Binary classification loss",
+            "Scale Pos Weight": "Weight of the male class",
+            "Tree Method": "Histogram-based tree construction",
+            "Best Iteration": "Round with lowest validation loss",
+            "Decision Threshold": "Male-class probability cutoff",
+            "Training Accuracy": "Training accuracy at cutoff 0.5",
+            "Training Log Loss": "Training probability error",
+            "Validation Accuracy": "Validation accuracy at cutoff 0.5",
+            "Validation Log Loss": "Validation probability error",
+        }
+        for line in lines:
+            line = line.strip()
+            if not line:
+                continue
+            if line.startswith("Saved ") and ":" not in line:
+                if title:
+                    self.info_section(page, title, rows)
+                title, rows = line.removeprefix("Saved "), []
+            else:
+                name, separator, value = line.partition(":")
+                name = name.replace("_", " ").title()
+                value = value.strip() if separator else ""
+                rows.append((name, value, descriptions.get(name, "")))
+        if rows:
+            self.info_section(page, title or "Results", rows)
 
     def show_plots(self):
         page = self.create_page("Plots")
@@ -497,18 +601,23 @@ class GUI:
             return
         self.plot_index = 0
         self.plot_label = self.label(page)
-        self.plot_label.pack(fill=tk.BOTH, expand=True)
         navigation = tk.Frame(page, bg=page["bg"])
-        navigation.pack(fill=tk.X, pady=8)
-        self.button(navigation, "", lambda: self.change_plot(-1), "previous").pack(
-            side=tk.LEFT
-        )
-        self.plot_count = self.label(navigation)
-        self.plot_count.pack(side=tk.LEFT, expand=True)
-        self.button(navigation, "", lambda: self.change_plot(1), "next").pack(
-            side=tk.RIGHT
-        )
+        navigation.pack(side=tk.BOTTOM, fill=tk.X, pady=8)
+        self.plot_count = self.label(navigation, fg=self.colors["muted"])
+        self.plot_count.pack(fill=tk.X, pady=(0, 6))
+        buttons = tk.Frame(navigation, bg=page["bg"])
+        buttons.pack(fill=tk.X)
+        for i, (name, icon, offset) in enumerate((
+            ("Previous", "previous", -1), ("Next", "next", 1)
+        )):
+            self.button(
+                buttons, name, lambda offset=offset: self.change_plot(offset),
+                icon=icon, compound=tk.LEFT, bg="#EDEFF2", activebackground="#EDEFF2",
+            ).grid(row=0, column=i, sticky="ew", padx=3, ipady=3)
+            buttons.columnconfigure(i, weight=1, uniform="navigation")
+        self.plot_label.pack(fill=tk.BOTH, expand=True)
         self.change_plot(0)
+        page.bind("<Configure>", lambda _: self.change_plot(0))
 
     def change_plot(self, offset):
         self.plot_index = (self.plot_index + offset) % len(self.plot_files)
@@ -516,13 +625,13 @@ class GUI:
             image.thumbnail(
                 (
                     max(200, self.root.winfo_width() - 50),
-                    max(200, self.root.winfo_height() - 145),
+                    max(200, self.root.winfo_height() - 180),
                 ),
                 Image.LANCZOS,
             )
             self.plot_photo = ImageTk.PhotoImage(image)
         self.plot_label.config(image=self.plot_photo)
-        self.plot_count.config(text=f"{self.plot_index + 1} / {len(self.plot_files)}")
+        self.plot_count.config(text=f"{os.path.splitext(os.path.basename(self.plot_files[self.plot_index]))[0].replace(chr(95), chr(32)).title()}  ·  {self.plot_index + 1} / {len(self.plot_files)}")
 
     def toggle_mode(self, index):
         self.selected[index] = not self.selected[index]
@@ -632,13 +741,17 @@ class GUI:
         self.elapsed.config(
             text=f"Elapsed: {elapsed // 3600:02}:{elapsed // 60 % 60:02}:{elapsed % 60:02}"
         )
-        while not self.messages.empty():
+        batch = []
+        for _ in range(200):
+            if self.messages.empty():
+                break
             line = self.messages.get()
             if line is None:
                 code = self.process.poll()
                 if code is None:
                     self.messages.put(None)
                     break
+                self.log("".join(batch))
                 self.finish_run(code)
                 return
             stage = line.strip().removesuffix("...")
@@ -652,7 +765,9 @@ class GUI:
                 )
                 if not self.stopped:
                     self.status.config(text=f"● Running: {stage}")
-            self.log(line)
+            batch.append(line)
+        if batch:
+            self.log("".join(batch))
         self.root.after(100, self.poll_output)
 
     def finish_run(self, code):
