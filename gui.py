@@ -22,7 +22,7 @@ class GUI:
     """AudioMNIST graphical interface."""
 
     modes = (
-        ("Data Preparation", "record", "-d"),
+        ("Data Preparation", "process", "-d"),
         ("Feature Engineering", "reduction", "-f"),
         ("Data Splitting", "split", "-s"),
         ("Model Tuning", "optimization", "-u"),
@@ -95,11 +95,17 @@ class GUI:
     def icon(self, name):
         if name not in self.icons:
             path = os.path.join(self.SU.set_img_path(), "icons", f"{name}.png")
-            if name in ("save", "history"):
+            if name in ("save", "history", "process"):
                 image = Image.new("RGBA", (24, 24))
                 draw = ImageDraw.Draw(image)
                 color = self.colors["accent"]
-                if name == "save":
+                if name == "process":
+                    draw.line([(12, 21), (3, 21), (3, 3), (12, 3), (17, 8), (17, 10)], fill=color, width=2)
+                    draw.line([(12, 3), (12, 8), (17, 8)], fill=color, width=2)
+                    draw.ellipse((13, 12, 21, 20), outline=color, width=2)
+                    for dx, dy in ((0, -6), (0, 6), (-6, 0), (6, 0), (-4, -4), (4, 4), (-4, 4), (4, -4)):
+                        draw.line([(17 + dx * 0.6, 16 + dy * 0.6), (17 + dx, 16 + dy)], fill=color, width=2)
+                elif name == "save":
                     draw.line([(4, 3), (17, 3), (21, 7), (21, 21), (3, 21), (3, 3), (4, 3)], fill=color, width=2)
                     draw.rectangle((7, 3, 16, 9), outline=color, width=2)
                     draw.rectangle((7, 14, 17, 21), outline=color, width=2)
