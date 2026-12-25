@@ -18,7 +18,7 @@ This project classifies voice recordings using statistical, pitch and spectral e
 
 - **Data processing:** Audio preparation, feature extraction and feature selection.
 - **Machine learning:** Data splitting, model tuning, training and prediction.
-- **Data management:** Visualization and optional PostgreSQL integration.
+- **Data management:** Visualization and PostgreSQL integration.
 
 ## 📦 Installation
 
