@@ -353,14 +353,23 @@ class GUI:
         section.columnconfigure(1, weight=1)
         body = tk.Frame(section, bg=section["bg"])
         body.pack(fill=tk.X, pady=(4, 2))
-        body.columnconfigure(1, weight=1)
-        for i, (name, value) in enumerate(rows):
+        detailed = any(len(row) == 3 for row in rows)
+        body.columnconfigure(2 if detailed else 1, weight=1)
+        if detailed:
+            body.columnconfigure(1, minsize=125)
+        for i, row in enumerate(rows):
+            name, value = row[:2]
             self.label(body, name, bold=True, anchor="w", width=22).grid(
                 row=i, column=0, sticky="nw", pady=3
             )
             label = self.label(body, value, anchor="w", justify=tk.LEFT)
             label.grid(row=i, column=1, sticky="ew", pady=3)
-            label.bind("<Configure>", lambda event, widget=label: widget.config(wraplength=max(100, event.width)))
+            if detailed:
+                description = self.label(body, row[2] if len(row) == 3 else "", anchor="w", justify=tk.LEFT, fg=self.colors["muted"])
+                description.grid(row=i, column=2, sticky="ew", padx=(8, 0), pady=3)
+                description.bind("<Configure>", lambda event, widget=description: widget.config(wraplength=max(100, event.width)))
+            else:
+                label.bind("<Configure>", lambda event, widget=label: widget.config(wraplength=max(100, event.width)))
 
     def show_parameters(self):
         page = self.create_page("Parameters")
@@ -565,9 +574,7 @@ class GUI:
                 name, separator, value = line.partition(":")
                 name = name.replace("_", " ").title()
                 value = value.strip() if separator else ""
-                if name in descriptions:
-                    value += "  —  " + descriptions[name]
-                rows.append((name, value))
+                rows.append((name, value, descriptions.get(name, "")))
         if rows:
             self.info_section(page, title or "Results", rows)
 
