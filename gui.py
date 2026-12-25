@@ -9,6 +9,7 @@ import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+import yaml
 from PIL import Image, ImageTk
 
 from src.setup import Setup
@@ -52,8 +53,10 @@ class GUI:
         self.page = None
 
         root.title("AudioMNIST GUI")
-        root.geometry("850x760")
-        root.minsize(770, 680)
+        width = min(1100, root.winfo_screenwidth() - 40)
+        height = min(800, root.winfo_screenheight() - 100)
+        root.geometry(f"{width}x{height}")
+        root.minsize(min(760, width), min(480, height))
         root.configure(bg=self.colors["white"])
         root.protocol("WM_DELETE_WINDOW", self.exit_app)
         style = ttk.Style(root)
@@ -121,8 +124,8 @@ class GUI:
         menu.add_command(label="About", command=self.show_about)
         self.root.config(menu=menu)
 
-    def section(self, title):
-        frame = tk.Frame(self.main, bg=self.colors["section"], padx=8, pady=6)
+    def section(self, title, parent=None):
+        frame = tk.Frame(parent or self.main, bg=self.colors["section"], padx=8, pady=6)
         frame.pack(fill=tk.X, pady=(0, 7))
         self.label(frame, title, bold=True, fg=self.colors["accent"]).pack(anchor="w")
         return frame
@@ -145,6 +148,7 @@ class GUI:
         with Image.open(
             os.path.join(self.SU.set_img_path(), self.config["image"]["logo"])
         ) as image:
+            image.thumbnail((360, 85), Image.LANCZOS)
             self.hero = ImageTk.PhotoImage(image)
         self.label(self.main, image=self.hero).pack()
         self.label(
@@ -152,9 +156,15 @@ class GUI:
             "Classify voices using acoustic features and XGBoost.",
             size=12,
             fg=self.colors["muted"],
-        ).pack(pady=(8, 12))
+        ).pack(pady=(2, 4))
 
-        execution = self.section("Execution Modes")
+        panels = tk.Frame(self.main, bg=self.colors["white"])
+        panels.pack(fill=tk.X)
+        left = tk.Frame(panels, bg=panels["bg"])
+        left.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        right = tk.Frame(panels, bg=panels["bg"])
+        right.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(8, 0))
+        execution = self.section("Execution Modes", left)
         entries = [
             (name, icon, lambda i=i: self.toggle_mode(i))
             for i, (name, icon, _) in enumerate(self.modes)
@@ -163,16 +173,17 @@ class GUI:
             execution, entries[4:]
         )
 
-        resources = self.section("Project Resources")
+        resources = self.section("Project Resources", left)
         self.resource_buttons = self.cards(
             resources,
             [
                 ("Data", "data", self.show_data),
-                ("Parameters", "parameters", self.show_parameters),
                 ("Results", "results", self.show_results),
                 ("Plots", "plots", self.show_plots),
             ],
         )
+
+        self.create_parameters(right)
 
         log = tk.Frame(self.main, bg=self.colors["section"], padx=8, pady=6)
         log.pack(fill=tk.BOTH, expand=True, pady=(0, 8))
@@ -182,13 +193,16 @@ class GUI:
             side=tk.LEFT
         )
         self.clear_button = self.button(
-            heading, "", self.clear_log, icon="clear", padx=4, pady=2
+            heading, "Clear Log", self.clear_log, padx=4, pady=2
         )
-        self.clear_button.pack(side=tk.RIGHT)
+        self.history_button = self.button(heading, "History", self.show_history, pady=2)
+        self.save_button = self.button(heading, "Save Log", self.save_output, pady=2)
+        for button in (self.history_button, self.save_button, self.clear_button):
+            button.pack(side=tk.RIGHT, padx=2)
         self.elapsed = self.label(heading, "Elapsed: 00:00:00", fg=self.colors["muted"])
         self.elapsed.pack(side=tk.RIGHT, padx=8)
         self.output_text = self.text_area(
-            log, "Select execution modes and click Run.", height=4
+            log, "Select execution modes and click Run.", height=3, scrollbar=False
         )
 
         status = tk.Frame(self.main, bg=self.colors["white"])
@@ -222,7 +236,7 @@ class GUI:
             actions.columnconfigure(i, weight=1, uniform="actions")
         self.update_controls()
 
-    def text_area(self, parent, content, height=10):
+    def text_area(self, parent, content, height=10, scrollbar=True):
         frame = tk.Frame(parent, bg=parent["bg"])
         frame.pack(fill=tk.BOTH, expand=True)
         text = tk.Text(
@@ -238,9 +252,10 @@ class GUI:
             padx=8,
             pady=6,
         )
-        scroll = ttk.Scrollbar(frame, command=text.yview)
-        text.config(yscrollcommand=scroll.set)
-        scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        if scrollbar:
+            scroll = ttk.Scrollbar(frame, command=text.yview)
+            text.config(yscrollcommand=scroll.set)
+            scroll.pack(side=tk.RIGHT, fill=tk.Y)
         text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         text.insert(tk.END, content)
         text.config(state=tk.DISABLED)
@@ -291,52 +306,63 @@ class GUI:
         )
         self.show_text("Data", description + self.read_text("cols"))
 
-    def show_parameters(self):
-        page = self.create_page("Parameters")
-        if page is None:
-            return
-        split = self.config["split"]
-        sections = [
-            (
-                "Data Splitting",
-                {
-                    "Validation": split["val"],
-                    "Test": split["test"],
-                    "Seed": self.config["seed"],
-                    "Correlation Threshold": self.config["threshold"]["corr"],
-                },
-            ),
-            (
-                "Model Parameters",
-                self.SU.read_file(
-                    self.SU.set_param_path(), self.config["param"]["model_param"]
-                ),
-            ),
-            (
-                "Tuning Grid",
-                self.SU.read_file(
-                    self.SU.set_param_path(), self.config["param"]["model_hyperparam"]
-                ),
-            ),
+    def create_parameters(self, parent):
+        section = self.section("Parameters", parent)
+        self.parameter_entries = []
+        config_path = os.path.join(self.SU.root, "config", self.SU.cfg_file)
+        groups = [
+            ("Data Splitting", config_path, self.config, [
+                ("split", "val"), ("split", "test"), ("seed",), ("threshold", "corr")
+            ]),
         ]
-        for title, values in sections:
-            section = tk.Frame(page, bg=self.colors["section"], padx=10, pady=7)
-            section.pack(fill=tk.X, pady=(0, 7))
-            self.label(section, title, bold=True, fg=self.colors["accent"]).pack(
-                anchor="w"
-            )
-            for key, value in values.items():
-                row = tk.Frame(section, bg=section["bg"])
-                row.pack(fill=tk.X, pady=2)
-                self.label(row, key.replace("_", " ").title(), bold=True).pack(
-                    side=tk.LEFT
-                )
-                self.label(row, str(value)).pack(side=tk.RIGHT)
-        self.label(
-            page,
-            "Edit the YAML files in config/ and parameters/ to change these values.",
-            fg=self.colors["muted"],
-        ).pack(pady=5)
+        for title, key in (("Model Parameters", "model_param"), ("Tuning Grid", "model_hyperparam")):
+            filename = self.config["param"][key]
+            path = os.path.join(self.SU.set_param_path(), filename)
+            values = self.SU.read_file(self.SU.set_param_path(), filename)
+            groups.append((title, path, values, [(key,) for key in values]))
+        for title, path, values, keys in groups:
+            self.label(section, title, bold=True, size=10).pack(anchor="w")
+            grid = tk.Frame(section, bg=section["bg"])
+            grid.pack(fill=tk.X)
+            for i, key in enumerate(keys):
+                value = values
+                for part in key:
+                    value = value[part]
+                row, col = divmod(i, 2)
+                cell = tk.Frame(grid, bg=grid["bg"])
+                cell.grid(row=row, column=col, sticky="ew", padx=2)
+                grid.columnconfigure(col, weight=1)
+                name = {"val": "Validation", "corr": "Correlation"}.get(key[-1], key[-1].replace("_", " ").title())
+                self.label(cell, name, size=9).pack(anchor="w")
+                entry = ttk.Entry(cell, width=17)
+                entry.insert(0, str(value))
+                entry.pack(fill=tk.X)
+                self.parameter_entries.append((path, key, value, entry))
+
+    def apply_parameters(self):
+        changes = {}
+        for path, key, original, entry in self.parameter_entries:
+            value = yaml.safe_load(entry.get())
+            if type(value) is not type(original) and not (
+                isinstance(original, float) and type(value) is int
+            ):
+                raise ValueError(f"Invalid value for {key[-1]}")
+            if value != original:
+                changes.setdefault(path, []).append((key, value))
+        for path, entries in changes.items():
+            with open(path, encoding="utf-8") as file:
+                values = yaml.safe_load(file)
+            for key, value in entries:
+                target = values
+                for part in key[:-1]:
+                    target = target[part]
+                target[key[-1]] = value
+            with open(path, "w", encoding="utf-8") as file:
+                yaml.safe_dump(values, file, sort_keys=False)
+        self.parameter_entries = [
+            (path, key, yaml.safe_load(entry.get()), entry)
+            for path, key, _, entry in self.parameter_entries
+        ]
 
     def show_results(self):
         lines = []
@@ -453,8 +479,10 @@ class GUI:
                 font=("Segoe UI", 10, "bold" if selected else "normal"),
                 state=tk.DISABLED if running else tk.NORMAL,
             )
-        for button in (*self.resource_buttons, self.clear_button):
+        for button in (*self.resource_buttons, self.clear_button, self.history_button, self.save_button):
             button.config(state=tk.DISABLED if running else tk.NORMAL)
+        for _, _, _, entry in self.parameter_entries:
+            entry.config(state=tk.DISABLED if running else tk.NORMAL)
         enabled = not running and any(self.selected)
         self.run_button.config(
             state=tk.NORMAL if enabled else tk.DISABLED,
@@ -496,6 +524,11 @@ class GUI:
         if self.selected[-1] and not messagebox.askyesno(
             "PostgreSQL", "Replace the configured PostgreSQL tables?"
         ):
+            return
+        try:
+            self.apply_parameters()
+        except (ValueError, yaml.YAMLError, OSError) as error:
+            messagebox.showerror("Parameters", str(error))
             return
         command = [sys.executable, "-u", os.path.join(self.SU.root, "audio_mnist.py")]
         for (_, _, flag), selected in zip(self.modes, self.selected):
