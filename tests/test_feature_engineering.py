@@ -36,7 +36,7 @@ class TestFeatureEngineering(unittest.TestCase):
         corr_matrix = self.feature_engineering.pearson_correlation(
             self.df, self.gender_column
         )
-        self.assertIsInstance(corr_matrix, pd.DataFrame)
+        self.assertAlmostEqual(corr_matrix.loc["col1", "col2"], 1.0)
         self.assertEqual(
             corr_matrix.shape,
             (
@@ -56,7 +56,7 @@ class TestFeatureEngineering(unittest.TestCase):
         df = self.feature_engineering.remove_constant_columns(
             self.df, self.gender_column
         )
-        self.assertIsInstance(df, pd.DataFrame)
+        self.assertEqual(df.columns.tolist(), ["col1", "col2", "col3", "gender"])
         self.assertEqual(
             df.shape[1],
             self.df.shape[1]
@@ -71,12 +71,14 @@ class TestFeatureEngineering(unittest.TestCase):
         self.assertTrue(all(col in df.columns for col in self.gender_column))
 
     def test_remove_correlated_columns(self):
+        self.df["negative"] = -self.df["col1"]
         df_result = self.feature_engineering.remove_correlated_columns(
             self.df,
             self.threshold,
             self.gender_column[0],
         )
-        self.assertIsInstance(df_result, pd.DataFrame)
+        self.assertNotIn("negative", df_result)
+        self.assertNotIn("col2", df_result)
         self.assertTrue(self.gender_column[0] in df_result.columns)
         corr_matrix = df_result.drop(self.gender_column[0], axis=1).corr()
         correlated_columns = set()
