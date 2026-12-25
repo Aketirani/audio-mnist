@@ -140,15 +140,14 @@ class AudioMNIST:
             pd.util.hash_pandas_object(df, index=True).values.tobytes()
             + repr((self.seed, self.config_file["split"])).encode()
         ).hexdigest()
-        if "speaker_id" not in df:
-            print(
-                "Note: legacy dataset without speaker IDs; using recording-level split."
-            )
+        groups = [set(part["speaker_id"]) for part in (self.train_df, self.val_df, self.test_df)]
+        if any(groups[i] & groups[j] for i in range(3) for j in range(i)):
+            raise ValueError("Speaker overlap between dataset splits.")
         for name, part in zip(
             ("Training", "Validation", "Test"),
             (self.train_df, self.val_df, self.test_df),
         ):
-            print(f"{name} set, columns: {part.shape[1]} and rows: {part.shape[0]}")
+            print(f"{name} set, columns: {part.shape[1]} and rows: {part.shape[0]}, speakers: {part.speaker_id.nunique()}")
         (
             self.X_train,
             self.y_train,
@@ -168,13 +167,20 @@ class AudioMNIST:
                 self.config_file["param"]["model_hyperparam"],
             )
         )
+        raw = pd.read_csv(os.path.join(self.SU.set_data_path(), self.config_file["data"]["prepared"]))
+        target = self.config_file["target"]
+        raw = self.FE.categorize_column_values(raw, target)
+        raw = raw.loc[self.train_df.index]
+        if not raw["speaker_id"].equals(self.train_df["speaker_id"]):
+            raise ValueError("Prepared and engineered datasets differ. Run Feature Engineering first.")
         self.MT.grid_search(
-            self.X_train,
-            self.y_train,
+            raw.drop(columns=[target, "speaker_id"]),
+            raw[target],
             self.X_val,
             self.y_val,
             groups=self.train_df.get("speaker_id"),
             seed=self.seed,
+            threshold=self.config_file["threshold"]["corr"],
         )
         self.MT.save_best_params(
             self.SU.set_result_path(), self.config_file["result"]["model_param_best"]
@@ -197,7 +203,7 @@ class AudioMNIST:
             self.y_val,
         )
 
-        self.MT.model.audio_split = self.split_signature
+        self.MT.model.get_booster().set_attr(audio_split=self.split_signature)
         self.MT.save_model_object(
             self.SU.set_result_path(),
             self.config_file["result"]["model_obj"],
@@ -237,7 +243,7 @@ class AudioMNIST:
             self.SU.set_result_path(), self.config_file["result"]["model_obj"]
         )
 
-        if getattr(self.MT.model, "audio_split", None) != self.split_signature:
+        if self.MT.model.get_booster().attr("audio_split") != self.split_signature:
             raise ValueError(
                 "Saved model does not match this data split. Run Model Training first."
             )
@@ -268,6 +274,9 @@ class AudioMNIST:
         )
 
         self.MP.evaluate_predictions(self.y_test, y_pred)
+        speaker_results = df.groupby("speaker_id")[[self.config_file["target"], self.config_file["predicted"]]].mean()
+        speaker_accuracy = (speaker_results[self.config_file["target"]] == (speaker_results[self.config_file["predicted"]] >= 0.5)).mean()
+        print(f"Speaker Accuracy: {speaker_accuracy:.2%}")
 
     def SavePostgres(self):
         print("Save to PostgreSQL...")
