@@ -131,4 +131,4 @@ Evaluation on 3,000 recordings from six unseen speakers:
 
 ## 💡 Conclusion
 
-The combination of statistical, pitch and spectral envelope features with XGBoost achieves 99.03% recording accuracy and 99.18% balanced accuracy, correctly classifying all six unseen test speakers.
+The combination of statistical, pitch and spectral envelope features with XGBoost achieves 99.03% recording accuracy and 99.18% balanced accuracy.
