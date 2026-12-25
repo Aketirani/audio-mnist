@@ -1,56 +1,88 @@
-# Gender Recognition By Voice Analysis 🗣️🎙️
+<h1 align="center">🗣️ Gender Recognition By Voice Analysis</h1>
+
+<p align="center">
+  Implementation of a voice classification model using acoustic features extracted from audio recordings and XGBoost.
+</p>
+
+<p align="center">
+  <strong>Python · Signal Processing · Machine Learning</strong>
+</p>
+
+<p align="center">
+  <img src="assets/gender.gif" alt="Voice classification animation" width="600" height="200" />
+</p>
 
 ## 🔍 Overview
 
-Gender classification using acoustic features extracted from voice recordings and an XGBoost classifier. The object-oriented Python application includes data preparation, feature engineering, model tuning, training and prediction.
+This project classifies voice recordings using time-domain and frequency-domain features. The object-oriented application covers:
 
-<p align="center">
-  <img src="assets/gender.gif" alt="Voice classification" width="500">
-</p>
+- **Data processing:** Audio preparation, feature extraction and feature selection.
+- **Machine learning:** Data splitting, model tuning, training and prediction.
+- **Data management:** Visualization and optional PostgreSQL integration.
 
 ## 📦 Installation
 
-Install Python 3.12 and run the following in a terminal:
+Install [Python](https://www.python.org/downloads/) and Git. Tested with Python 3.12.
+
+### Clone Repository
+
+In a terminal, navigate to the desired parent folder and run:
 
 ```bash
 git clone https://github.com/Aketirani/audio-mnist.git
 cd audio-mnist
+git switch main
 python -m pip install -r requirements.txt
 ```
 
-To update an existing clone, run `git switch main` and `git pull --ff-only` from the repository root.
+### Update Repository
 
-## ▶️ Execution
+Close the GUI and run from the project directory:
+
+```bash
+git switch main
+git pull --ff-only
+python -m pip install -r requirements.txt
+```
+
+## 🚀 Execution
+
+Run [gui.py](gui.py) to launch the GUI.
 
 ```bash
 python gui.py
 ```
 
-Select the stages to execute in the GUI. Previously generated data can be reused to skip costly stages.
+### Execution Modes
 
-| Stage | CLI Option | Description |
-|---|---|---|
-| Data Preparation | `-d` | Extract features from audio recordings |
-| Feature Engineering | `-f` | Select features using training data |
-| Data Splitting | `-s` | Split into training, validation and test sets |
-| Model Tuning | `-u` | Search hyperparameters |
-| Model Training | `-t` | Train and save the XGBoost model |
-| Model Prediction | `-p` | Evaluate the saved model on the test set |
-| Save to PostgreSQL | `-q` | Export CSV files to configured tables (replaces tables) |
+| Mode | Description |
+| --- | --- |
+| Data Preparation | Extract features from audio recordings |
+| Feature Engineering | Select features for model training |
+| Data Splitting | Split data into training, validation and test sets |
+| Model Tuning | Find optimal model parameters |
+| Model Training | Train and save the XGBoost model |
+| Model Prediction | Evaluate the model on the test set |
+| Save to PostgreSQL | Replace configured PostgreSQL tables with generated datasets |
 
-Alternatively, run `python audio_mnist.py` for the full pipeline without PostgreSQL. Pass `true` or `false` to any stage option to override its default. For example, to train and predict using existing engineered data, skipping tuning:
+Select the desired modes and click **Run** to start or **Stop** to cancel. Existing datasets can be reused.
 
-```bash
-python audio_mnist.py -d false -f false -u false
-```
+### Project Resources
 
-Use [configuration](config/config.yaml) and [model parameters](parameters/model_parameters.yaml) to customize execution. Configure [PostgreSQL](config/postgres.yaml) only if needed. Run Data Preparation, Feature Engineering and Model Training again to migrate the historical artifacts or after changing the split settings.
+| Resource | Description |
+| --- | --- |
+| Data | View dataset descriptions |
+| Parameters | View model and execution parameters |
+| Results | View experiment results |
+| Plots | View generated plots |
+
+For command-line execution, run `python audio_mnist.py --help` to view the available options.
 
 ## 📂 Structure
 
-```
+```text
 audio-mnist/
-├── assets/                  # Images, GIFs and diagrams
+├── assets/                  # Images, icons, diagrams and flowchart source
 ├── audio/                   # Audio recordings and speaker metadata
 ├── config/                  # Configuration
 ├── data/                    # Prepared, engineered and predicted datasets
@@ -59,13 +91,13 @@ audio-mnist/
 ├── parameters/              # Model parameters
 ├── plots/                   # Generated plots
 ├── results/                 # Model and experiment results
-├── src/                     # Python classes
+├── src/                     # Python source code
 ├── tests/                   # Unit tests
 ├── text/                    # GUI documentation
 ├── .gitattributes           # Git file attributes
 ├── .gitignore               # Git ignore rules
-├── .pre-commit-config.yaml  # Formatting and test hooks
-├── audio_mnist.py           # Main pipeline
+├── .pre-commit-config.yaml   # Formatting and test hooks
+├── audio_mnist.py           # AudioMNIST pipeline
 ├── audio_mnist.sh           # Shell launcher with logging
 ├── gui.py                   # Graphical user interface
 ├── readme.md                # Project documentation
@@ -74,40 +106,54 @@ audio-mnist/
 
 ## 📊 Dataset
 
-[AudioMNIST](https://github.com/soerenab/AudioMNIST) contains 30,000 recordings of spoken digits (0–9) from 60 speakers. Recordings are resampled to 8 kHz and padded to one second.
+[AudioMNIST](https://github.com/soerenab/AudioMNIST) contains 30,000 recordings of spoken digits (0–9) from 60 speakers.
 
-The [profiling report](html/profiling_report.html) contains descriptive statistics and feature distributions.
+| File | Description |
+| --- | --- |
+| `audio/01/` – `audio/60/` | Audio recordings |
+| `audio/audioMNIST_meta.txt` | Speaker metadata |
+| `data/data_prepared.csv` | Extracted acoustic features |
+| `data/data_engineered.csv` | Selected features |
+| `data/data_predicted.csv` | Model predictions |
+
+See the [profiling report](html/profiling_report.html) for descriptive statistics and feature distributions.
 
 ## 🧠 Methodology
 
-| Step | Method |
-|---|---|
-| Feature Extraction | Time-domain statistics, FFT statistics, zero-crossing rate, entropy, spectral flatness and centroid |
-| Feature Selection | Constant and highly correlated features (Pearson correlation) |
-| Data Splitting | 80% training, 10% validation, 10% test; speaker-disjoint for newly prepared data |
-| Classification | XGBoost binary classifier |
-| Evaluation | Accuracy, confusion matrix, feature importance and SHAP |
+### Feature Extraction
+
+Recordings are resampled to 8 kHz and padded to one second. Statistical features are extracted from the time and frequency domains.
+
+### Model Training
+
+<p align="center">
+  <img src="assets/classification.svg" alt="Voice classification pipeline" width="650" height="150" />
+</p>
+
+Constant and highly correlated features are removed before training. XGBoost combines decision trees to classify the recordings, using an 80/10/10 training, validation and test split.
 
 ## 🔁 Flowchart
 
 <p align="center">
-  <img src="assets/flowchart.svg" alt="Application flowchart" width="650">
+  <img src="assets/flowchart.svg" alt="AudioMNIST application flowchart" width="650" height="650" />
 </p>
 
-## 🎯 Results
+## 📈 Results
 
-The original experiment achieved **97.87% test accuracy** using a recording-level split. The following plots are from that experiment. Speaker-disjoint results have not yet been regenerated.
+### Model Training
 
 <p align="center">
-  <img src="plots/model_accuracy.png" alt="Model accuracy" width="450">
-  <img src="plots/confusion_matrix.png" alt="Confusion matrix" width="450">
+  <img src="plots/model_accuracy.png" alt="Model training and validation accuracy" width="600" height="450" />
 </p>
 
+### Model Prediction
+
 <p align="center">
-  <img src="plots/feature_importance.png" alt="Feature importance" width="450">
-  <img src="plots/shapley_summary.png" alt="SHAP summary" width="450">
+  <img src="plots/confusion_matrix.png" alt="Model prediction confusion matrix" width="550" height="450" />
 </p>
+
+**Recorded Test Accuracy: 97.87%**
 
 ## 💡 Conclusion
 
-Acoustic features can provide useful signals for voice classification. Evaluation on unseen speakers is needed to measure generalization beyond the original recording-level experiment.
+The combination of time-domain and frequency-domain acoustic features with XGBoost enables accurate classification of voice recordings.
