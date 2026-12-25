@@ -12,7 +12,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 import yaml
-from PIL import Image, ImageTk
+from PIL import Image, ImageDraw, ImageTk
 
 from src.setup import Setup
 
@@ -94,8 +94,22 @@ class GUI:
     def icon(self, name):
         if name not in self.icons:
             path = os.path.join(self.SU.set_img_path(), "icons", f"{name}.png")
-            with Image.open(path) as image:
+            if name in ("save", "history"):
+                image = Image.new("RGBA", (24, 24))
+                draw = ImageDraw.Draw(image)
+                color = self.colors["accent"]
+                if name == "save":
+                    draw.line([(4, 3), (17, 3), (21, 7), (21, 21), (3, 21), (3, 3), (4, 3)], fill=color, width=2)
+                    draw.rectangle((7, 3, 16, 9), outline=color, width=2)
+                    draw.rectangle((7, 14, 17, 21), outline=color, width=2)
+                else:
+                    draw.arc((3, 3, 21, 21), 210, 510, fill=color, width=2)
+                    draw.line([(3, 3), (3, 10), (10, 10)], fill=color, width=2)
+                    draw.line([(12, 6), (12, 12), (16, 15)], fill=color, width=2)
                 self.icons[name] = ImageTk.PhotoImage(image)
+            else:
+                with Image.open(path) as image:
+                    self.icons[name] = ImageTk.PhotoImage(image)
         return self.icons[name]
 
     def button(self, parent, text, command, icon=None, color=None, **kwargs):
@@ -125,10 +139,6 @@ class GUI:
 
     def create_menu(self):
         menu = tk.Menu(self.root)
-        file_menu = tk.Menu(menu, tearoff=False)
-        file_menu.add_command(label="Save Log", command=self.save_output)
-        file_menu.add_command(label="History", command=self.show_history)
-        menu.add_cascade(label="File", menu=file_menu)
         menu.add_command(label="About", command=self.show_about)
         self.root.config(menu=menu)
 
@@ -194,10 +204,10 @@ class GUI:
             side=tk.LEFT
         )
         self.clear_button = self.button(
-            heading, "Clear Log", self.clear_log, padx=4, pady=2
+            heading, "", self.clear_log, icon="clear", padx=4, pady=2
         )
-        self.history_button = self.button(heading, "History", self.show_history, pady=2)
-        self.save_button = self.button(heading, "Save Log", self.save_output, pady=2)
+        self.history_button = self.button(heading, "", self.show_history, icon="history", padx=4, pady=2)
+        self.save_button = self.button(heading, "", self.save_output, icon="save", padx=4, pady=2)
         for button in (self.history_button, self.save_button, self.clear_button):
             button.pack(side=tk.RIGHT, padx=2)
         self.elapsed = self.label(heading, "Elapsed: 00:00:00", fg=self.colors["muted"])
