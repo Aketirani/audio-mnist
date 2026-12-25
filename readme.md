@@ -41,6 +41,12 @@ python run.py
 
 Select the desired execution modes and click **Run** or **Stop**. Data, parameters, results and plots are available directly in the GUI.
 
+Alternatively, launch the GUI with execution logging using [audio_mnist.sh](audio_mnist.sh) in Bash:
+
+```bash
+bash audio_mnist.sh
+```
+
 For command-line options, run `python -m src.audio_mnist --help`.
 
 ## 📂 Structure
