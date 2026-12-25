@@ -2,7 +2,7 @@ import pandas as pd
 
 
 class FeatureEngineering:
-    """Select and encode features for modelling."""
+    """Select and encode features for modeling."""
 
     @staticmethod
     def pearson_correlation(

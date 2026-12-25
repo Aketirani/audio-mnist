@@ -58,16 +58,19 @@ class DataVisualization:
 
     def plot_corr_matrix(self, corr_matrix: pd.DataFrame, plot_name: str) -> None:
         """Plots the correlation matrix and saves it."""
+        plt.figure(figsize=(18, 16))
         sns.heatmap(
             corr_matrix,
             annot=True,
             fmt=".2f",
             cmap="coolwarm",
             center=0,
-            annot_kws={"size": 12},
-            cbar_kws={"shrink": 0.22},
+            annot_kws={"size": 6},
+            cbar_kws={"shrink": 0.8},
         )
         plt.title("Correlation Matrix")
+        plt.xticks(fontsize=7, rotation=90)
+        plt.yticks(fontsize=7, rotation=0)
         plt.gca().set_aspect("equal", adjustable="box")
         self._save_plot(plot_name)
 
@@ -76,11 +79,11 @@ class DataVisualization:
     ) -> None:
         """Plots the loss and saves it."""
         plt.plot(x, y_train, label="Training", color="#0284C7")
-        plt.plot(x, y_val, label="Validation", color="#D97706")
-        plt.title("Log Loss")
+        plt.plot(x, y_val, label="Validation", color="#CA8A04")
+        plt.title("Log Loss", pad=32)
         plt.xlabel("Iteration")
         plt.ylabel("Loss")
-        plt.legend(loc="upper right", ncol=2)
+        plt.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=2, frameon=False)
         self._save_plot(plot_name)
 
     def plot_accuracy(
@@ -88,11 +91,11 @@ class DataVisualization:
     ) -> None:
         """Plots the accuracy and saves it."""
         plt.plot(x, y_train, label="Training", color="#0284C7")
-        plt.plot(x, y_val, label="Validation", color="#D97706")
-        plt.title("Accuracy")
+        plt.plot(x, y_val, label="Validation", color="#CA8A04")
+        plt.title("Accuracy", pad=32)
         plt.xlabel("Iteration")
         plt.ylabel("Accuracy")
-        plt.legend(loc="upper right", ncol=2)
+        plt.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=2, frameon=False)
         self._save_plot(plot_name)
 
     @staticmethod

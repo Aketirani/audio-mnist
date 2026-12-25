@@ -81,7 +81,7 @@ class AudioMNIST:
                     0,
                 )
                 self.DV.play_audio(file, 0)
-            self.SU.loop_progress(i, len(folders), 1)
+            self.SU.loop_progress(i, len(folders))
 
         if not rows:
             raise ValueError("No audio recordings found.")
@@ -193,7 +193,7 @@ class AudioMNIST:
             raw[target],
             self.X_val,
             self.y_val,
-            groups=self.train_df.get("speaker_id"),
+            groups=self.train_df["speaker_id"],
             seed=self.seed,
             threshold=self.config_file["threshold"]["corr"],
         )

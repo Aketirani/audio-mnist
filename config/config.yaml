@@ -34,6 +34,5 @@ threshold:
   corr: 0.95
 target: "gender"
 labels: ["Female", "Male"]
-predicted: predicted
-
+predicted: "predicted"
 seed: 42

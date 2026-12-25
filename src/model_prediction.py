@@ -25,10 +25,10 @@ class ModelPrediction:
 
     @staticmethod
     def evaluate_predictions(y_test: np.ndarray, y_pred: np.ndarray) -> float:
-        """Evaluate predictions and returns model accuracy."""
+        """Evaluate predictions and return model accuracy."""
         predictions = [round(value) for value in y_pred]
         accuracy = accuracy_score(y_test, predictions)
-        print("Model Accuracy: %.2f%%" % (accuracy * 100))
-        print("Balanced Accuracy: %.2f%%" % (balanced_accuracy_score(y_test, predictions) * 100))
+        print(f"Model Accuracy: {accuracy:.2%}")
+        print(f"Balanced Accuracy: {balanced_accuracy_score(y_test, predictions):.2%}")
         print(classification_report(y_test, predictions, labels=[0, 1], target_names=["Female", "Male"], zero_division=0))
         return accuracy

@@ -59,7 +59,10 @@ class ModelTraining:
         )
         probabilities = self.model.predict_proba(X_val)[:, 1]
         thresholds = np.linspace(0.1, 0.9, 81)
-        threshold = max(thresholds, key=lambda t: (balanced_accuracy_score(y_val, probabilities >= t), -abs(t - 0.5)))
+        threshold = max(
+            thresholds,
+            key=lambda t: (balanced_accuracy_score(y_val, probabilities >= t), -abs(t - 0.5)),
+        )
         self.model.get_booster().set_attr(decision_threshold=str(float(threshold)))
 
     def save_model_object(self, file_path: str, file_name: str) -> None:
@@ -68,7 +71,7 @@ class ModelTraining:
 
     def save_eval_metrics(self, file_path: str, file_name: str) -> None:
         """Save the eval metrics of a model."""
-        with open(os.path.join(file_path, file_name), "w") as f:
+        with open(os.path.join(file_path, file_name), "w", encoding="utf-8") as f:
             metrics = {
                 name: {
                     "logloss": values["logloss"],
@@ -99,11 +102,14 @@ class ModelTraining:
             n_jobs=1, verbose=2, error_score="raise"
         )
         self.grid = grid.fit(X_train, y_train, groups=groups)
-        self.grid.best_params_ = {key.removeprefix("model__"): value for key, value in self.grid.best_params_.items()}
+        self.grid.best_params_ = {
+            key.removeprefix("model__"): value
+            for key, value in self.grid.best_params_.items()
+        }
 
     def save_best_params(self, file_path: str, file_name: str) -> None:
         """Saves the best parameters of the best score of a model in a yaml file."""
-        with open(os.path.join(file_path, file_name), "w") as f:
+        with open(os.path.join(file_path, file_name), "w", encoding="utf-8") as f:
             yaml.safe_dump(self.grid.best_params_, f, sort_keys=False)
 
     def feature_importance(self) -> np.ndarray:
@@ -120,9 +126,9 @@ class ModelTraining:
         if train_acc is None:
             train_acc = [1 - error for error in log_data["validation_0"]["error"]]
             val_acc = [1 - error for error in log_data["validation_1"]["error"]]
-        iteration = list(range(0, len(train_loss)))
+        iteration = range(len(train_loss))
         columns = ["iteration", "train_loss", "train_acc", "val_loss", "val_acc"]
         return pd.DataFrame(
-            list(zip(iteration, train_loss, train_acc, val_loss, val_acc)),
+            zip(iteration, train_loss, train_acc, val_loss, val_acc),
             columns=columns,
         )
