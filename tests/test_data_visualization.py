@@ -1,11 +1,12 @@
 import os
+import tempfile
+from PIL import Image
 import unittest
 
 import numpy as np
 import pandas as pd
 
 from src.data_visualization import DataVisualization
-from src.setup import Setup
 
 
 class TestDataVisualization(unittest.TestCase):
@@ -24,9 +25,11 @@ class TestDataVisualization(unittest.TestCase):
         :param plot_name: str, plot name
         :param matrix: pd.DataFrame, data matrix
         """
-        self.setup = Setup(cfg_file="config.yaml")
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = folder.name
         self.data_visualization = DataVisualization(
-            plot_path=self.setup.set_test_path(), html_path=None
+            plot_path=self.folder, html_path=None
         )
         self.data = np.array([0.1, 0.2, 0.3, 0.4])
         self.columns = ["col1", "col2", "col3", "col4"]
@@ -40,40 +43,45 @@ class TestDataVisualization(unittest.TestCase):
             self.matrix, self.plot_name, target_column="col1"
         )
         self.assertTrue(
-            os.path.exists(os.path.join(self.setup.set_test_path(), self.plot_name))
+            os.path.exists(os.path.join(self.folder, self.plot_name))
         )
-        os.remove(os.path.join(self.setup.set_test_path(), self.plot_name))
+        with Image.open(os.path.join(self.folder, self.plot_name)) as image:
+            image.verify()
 
     def test_plot_column_box(self):
         self.data_visualization.plot_column_box(
             self.matrix, self.plot_name, target_column="col1"
         )
         self.assertTrue(
-            os.path.exists(os.path.join(self.setup.set_test_path(), self.plot_name))
+            os.path.exists(os.path.join(self.folder, self.plot_name))
         )
-        os.remove(os.path.join(self.setup.set_test_path(), self.plot_name))
+        with Image.open(os.path.join(self.folder, self.plot_name)) as image:
+            image.verify()
 
     def test_plot_corr_matrix(self):
         self.data_visualization.plot_corr_matrix(self.matrix, self.plot_name)
         self.assertTrue(
-            os.path.exists(os.path.join(self.setup.set_test_path(), self.plot_name))
+            os.path.exists(os.path.join(self.folder, self.plot_name))
         )
-        os.remove(os.path.join(self.setup.set_test_path(), self.plot_name))
+        with Image.open(os.path.join(self.folder, self.plot_name)) as image:
+            image.verify()
 
     def test_plot_loss(self):
         self.data_visualization.plot_loss(
             self.data, self.data, self.data, self.plot_name
         )
         self.assertTrue(
-            os.path.exists(os.path.join(self.setup.set_test_path(), self.plot_name))
+            os.path.exists(os.path.join(self.folder, self.plot_name))
         )
-        os.remove(os.path.join(self.setup.set_test_path(), self.plot_name))
+        with Image.open(os.path.join(self.folder, self.plot_name)) as image:
+            image.verify()
 
     def test_plot_accuracy(self):
         self.data_visualization.plot_accuracy(
             self.data, self.data, self.data, self.plot_name
         )
         self.assertTrue(
-            os.path.exists(os.path.join(self.setup.set_test_path(), self.plot_name))
+            os.path.exists(os.path.join(self.folder, self.plot_name))
         )
-        os.remove(os.path.join(self.setup.set_test_path(), self.plot_name))
+        with Image.open(os.path.join(self.folder, self.plot_name)) as image:
+            image.verify()
