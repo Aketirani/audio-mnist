@@ -1,12 +1,11 @@
-# Set paths
-path_repo="/C/GitProjects/audio-mnist"
-path_log="/C/GitProjects/audio-mnist/logs/run_$(date +%Y%m%d).log"
+#!/usr/bin/env bash
 
-# Show status
-echo "Started at $(date +"%Y-%m-%d %T")" >> "$path_log" 2>&1
+path_repo="$(cd -- "$(dirname -- "$0")" && pwd)"
+mkdir -p "$path_repo/logs"
+path_log="$path_repo/logs/run_$(date +%Y%m%d).log"
 
-# Run script
-python "$path_repo/gui.py" >> "$path_log" 2>&1
-
-# Show status
-echo "Finished at $(date +"%Y-%m-%d %T")" >> "$path_log" 2>&1
+printf 'Started at %s\n' "$(date +'%Y-%m-%d %T')" >> "$path_log"
+python "$path_repo/run.py" >> "$path_log" 2>&1
+status=$?
+printf 'Finished at %s\n' "$(date +'%Y-%m-%d %T')" >> "$path_log"
+exit "$status"

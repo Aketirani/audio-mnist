@@ -1,0 +1,9 @@
+**Model Features**
+
+Time-domain features: mean, standard deviation, median, minimum, maximum, quartiles, skewness, kurtosis, zero-crossing rate and entropy.
+
+Frequency-domain features: FFT magnitude statistics, spectral flatness and spectral centroid (Hz).
+
+Constant and highly correlated features are removed using training data. The final feature columns are stored in data/data_engineered.csv.
+
+Gender is the target (0 = Female, 1 = Male). Speaker ID is metadata, not a model feature.

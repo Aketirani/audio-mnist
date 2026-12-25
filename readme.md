@@ -1,159 +1,177 @@
-# Gender Recognition By Voice Analysis 🗣️🎙️
-This project leverages acoustic features from voice recordings to predict the speaker's gender. Utilizing a large dataset and the XGBoost machine learning library, this project aims to build a high-accuracy model for gender classification based on voice characteristics.
+<h1 align="center">🗣️ Gender Recognition By Voice Analysis</h1>
 
-![ANC Gif](images/gender.gif)
+<p align="center">
+  Implementation of a voice classification model using acoustic features extracted from audio recordings and XGBoost.
+</p>
 
-### Table of Contents 📖
-- [Project Overview](#project-overview) 🔍
-- [Structure](#structure) 📂
-- [Data Summary](#data-summary) 🎲
-- [Dataset](#dataset) 📊
-- [Model Selection](#model-selection) 🧰
-- [Model Architecture](#model-architecture) ⚙️
-- [Model Features](#model-features) 🧬
-- [Model Performance](#model-performance) 🎯
-- [PostgreSQL Integration](#postgresql-integration) 🛢️
-- [Conclusion](#conclusion) 💡
-- [Requirements](#requirements) 📑
-- [Execution](#execution) 🏃‍♂️
-- [Flowchart](#flowchart) 🔁
-- [Unit Tests](#unit-tests) 🧪
-- [Developer](#developer) 👤
+<p align="center">
+  <strong>Python · Signal Processing · Machine Learning</strong>
+</p>
 
-### Project Overview
-Voice recordings provide insights into various speaker attributes, including content, emotional state, gender, and identity. This project focuses on gender recognition, aiming to develop a model that accurately identifies gender-specific patterns in voice recordings through acoustic features.
+<p align="center">
+  <img src="assets/gender.gif" alt="Voice classification animation" width="600" height="200" />
+</p>
 
-### Structure
-```
-┌── audio                       <-- Audio Folder
-|   └── recordings              <-- Recordings Folder
-|       └── *.wav               <-- Audio Recordings
-|   └── audioMNIST_meta.txt     <-- Meta Information
-|
-├── config                      <-- Configuration Folder
-|   └── *.yaml                  <-- Configuration Files
-|
-├── data                        <-- Data Folder
-|   └── *.csv                   <-- Data Files
-|
-├── html                        <-- HTML Folder
-|   └── *.html                  <-- HTML Files
-|
-├── images                      <-- Image Folder
-|   └── *.png                   <-- Image Files
-|
-├── logs                        <-- Log Folder
-|   └── *.log                   <-- Log Files
-|
-├── parameters                  <-- Parameters Folder
-|   └── *.yaml                  <-- Model Parameters
-|
-├── plots                       <-- Plots Folder
-|   └── *.png                   <-- Plots
-|
-├── results                     <-- Results Folder
-|   └── *.yaml                  <-- Model Results
-|
-├── src                         <-- Source Folder
-|   └── *.py                    <-- Source Files
-|
-├── test                        <-- Test Folder
-|   └── *.py                    <-- Unit Tests
-|
-├── text                        <-- Text Folder
-|   └── *.txt                   <-- Text Files
-|
-├── .gitignore                  <-- Git Ignore Configuration
-|
-├── .pre-commit-config.yaml     <-- Pre-Commit Configuration
-|
-├── audio_mnist.py              <-- Main Python Script
-|
-├── audio_mnist.sh              <-- Main Shell Script
-|
-├── flowchart.wsd               <-- Pipeline Flowchart
-|
-├── gui.py                      <-- GUI Python Script
-|
-├── readme.md                   <-- You Are Here
-|
-└── requirements.txt            <-- Package Requirements
+## 🔍 Overview
+
+This project classifies voice recordings using time-domain and frequency-domain features. The object-oriented application covers:
+
+- **Data processing:** Audio preparation, feature extraction and feature selection.
+- **Machine learning:** Data splitting, model tuning, training and prediction.
+- **Data management:** Visualization and optional PostgreSQL integration.
+
+## 📦 Installation
+
+Install [Python](https://www.python.org/downloads/) and Git. Tested with Python 3.12.
+
+### Clone Repository
+
+In a terminal, navigate to the desired parent folder and run:
+
+```bash
+git clone https://github.com/Aketirani/audio-mnist.git
+cd audio-mnist
+git switch main
+python -m pip install -r requirements.txt
 ```
 
-### Dataset
-This project utilizes a comprehensive [dataset](https://www.kaggle.com/datasets/primaryobjects/voicegender) with 30,000 spoken digits (0-9) audio samples from 60 distinct speakers. Each speaker's directory contains their audio recordings and a meta-information file.
+### Update Repository
 
-### Data Summary
-Explore a detailed data profiling report by opening the `html/profiling_report.html` file in your web browser. This report offers statistical insights, distribution plots, and a comprehensive overview of the dataset's characteristics.
+Close the GUI and run from the project directory:
 
-### Model Selection
-The choice of [XGBoost](https://xgboost.readthedocs.io/en/stable/) (eXtreme Gradient Boosting) is based on its efficiency and scalability, especially for large datasets and complex models. It effectively handles missing values, categorical variables, and high-dimensional data, making it well-suited for this project. XGBoost's regularization techniques help prevent overfitting and enhance model generalization.
+```bash
+git switch main
+git pull --ff-only
+python -m pip install -r requirements.txt
+```
 
-### Model Architecture
-A gradient boosting tree ensemble model within the XGBoost framework is employed. This model synergizes predictions from multiple decision trees to determine the speaker's gender. Fine-tuning is achieved through key parameters, allowing for optimal performance.
+## 🚀 Execution
 
-The model uses the following key parameters:
-| Parameter       | Description          |
-|-----------------|----------------------|
-| `learning_rate` | Learning Rate        |
-| `max_depth`     | Max Depth Of Tree    |
-| `n_estimators`  | Number Of Estimators |
-| `objective`     | Objective Function   |
-| `tree_method`   | Tree Method          |
+Run [run.py](run.py) to launch the GUI.
 
-### Model Features
-The model uses various statistical features from both time-domain and frequency-domain data of the audio samples. These features are crucial for training the model to recognize gender-specific patterns.
+```bash
+python run.py
+```
 
-These features include:
-| Feature     | Description        |
-|-------------|--------------------|
-| `mean`      | Mean               |
-| `std`       | Standard Deviation |
-| `med`       | Median             |
-| `min`       | Minimum            |
-| `q25`       | 25th Percentiles   |
-| `q75`       | 75th Percentiles   |
-| `max`       | Maximum            |
-| `skew`      | Skewness           |
-| `kurt`      | Kurtosis           |
-| `zeroxrate` | Zero Crossing Rate |
-| `entropy`   | Entropy            |
-| `sfm`       | Spectral Flatness  |
-| `cent`      | Frequency Centroid |
+### Execution Modes
 
-### Model Performance
-The model has achieved a promising accuracy rate of `97.87%` on the test dataset, showcasing its potential in gender recognition through voice analysis.
+| Mode | Description |
+| --- | --- |
+| Data Preparation | Extract features from audio recordings |
+| Feature Engineering | Select features for model training |
+| Data Splitting | Split data into training, validation and test sets |
+| Model Tuning | Find optimal model parameters |
+| Model Training | Train and save the XGBoost model |
+| Model Prediction | Evaluate the model on the test set |
+| Save to PostgreSQL | Replace configured PostgreSQL tables with generated datasets |
 
-### PostgreSQL Integration
-PostgreSQL integration enhances data management capabilities. By utilizing [PostgreSQL](https://www.postgresql.org), an open-source object-relational database system, we ensure scalability, robustness, and efficient data storage and retrieval. Store connection details in the `config/postgres.yaml` file and perform database operations using SQL queries.
+Select the desired modes and click **Run** to start or **Stop** to cancel. Existing datasets can be reused.
 
-### Conclusion
-This project exemplifies the application of machine learning in voice and speech analysis, showcasing the potential to discern gender through acoustic features.
+### Project Resources
 
-### Requirements
-Execute `pip install -r requirements.txt` to install the required libraries.
+| Resource | Description |
+| --- | --- |
+| Data | View dataset descriptions |
+| Parameters | View and modify parameters |
+| Results | View experiment results |
+| Plots | View generated plots |
 
-### Execution
-Execute `audiomnist.sh` to initiate the entire pipeline.
+For command-line execution, run `python -m src.audio_mnist --help` to view the available options.
 
-Following arguments can be specified:
-| Argument              | Description                               |
-|-----------------------|-------------------------------------------|
-| `-c`, `--cfg_file`    | Path to the configuration file            |
-| `-y`, `--pgs_file`    | Path to the PostgreSQL configuration file |
-| `-d`, `--data_prep`   | Execute the data preparation step         |
-| `-f`, `--feat_eng`    | Execute the feature engineering step      |
-| `-s`, `--data_split`  | Execute the data splitting step           |
-| `-u`, `--model_tune`  | Execute the model tuning step             |
-| `-t`, `--model_train` | Execute the model training step           |
-| `-p`, `--model_pred`  | Execute the model prediction step         |
-| `-q`, `--save_sql`    | Execute the save to postgreSQL step       |
+## 📂 Structure
 
-### Flowchart
-![AudioMNIST Gif](images/flowchart.svg)
+```text
+audio-mnist/
+├── assets/                  # Images, icons, diagrams and flowchart source
+├── audio/                   # Audio recordings and speaker metadata
+├── config/                  # Configuration and model parameters
+├── data/                    # Prepared, engineered and predicted datasets
+├── docs/                    # Methodology and GUI documentation
+├── logs/                    # Execution logs (generated at runtime)
+├── plots/                   # Generated plots
+├── results/                 # Model and experiment results
+├── src/                     # Python source code
+│   ├── audio_mnist.py       # AudioMNIST pipeline
+│   ├── gui.py               # Graphical user interface
+│   └── ...                  # Supporting modules
+├── tests/                   # Unit tests
+├── .gitattributes           # Git file attributes
+├── .gitignore               # Git ignore rules
+├── .pre-commit-config.yaml   # Formatting and test hooks
+├── audio_mnist.sh           # Shell launcher with logging
+├── run.py                   # Main Python launcher
+├── readme.md                # Project documentation
+└── requirements.txt         # Python dependencies
+```
 
-### Unit Tests
-Execute `python -m unittest discover test` to run all unit tests, ensuring the reliability of the code base.
+## 📊 Dataset
 
-### Developer
-Execute `python -m pre_commit run --all-files` to ensure code quality and formatting checks.
+[AudioMNIST](https://github.com/soerenab/AudioMNIST) contains 30,000 recordings of spoken digits (0–9) from 60 speakers.
+
+| File | Description |
+| --- | --- |
+| `audio/01/` – `audio/60/` | Audio recordings |
+| `audio/audioMNIST_meta.txt` | Speaker metadata |
+| `data/data_prepared.csv` | Extracted acoustic features |
+| `data/data_engineered.csv` | Selected features |
+| `data/data_predicted.csv` | Model predictions |
+
+See the [profiling report](results/profiling_report.html) for descriptive statistics and feature distributions.
+
+## 🧠 Methodology
+
+See [Mathematical Formulation](docs/methodology.md) for feature extraction, speaker-level evaluation and XGBoost training.
+
+### Feature Extraction
+
+Recordings are resampled to 8 kHz and padded to one second. Statistical features are extracted from the time and frequency domains.
+
+### Model Training
+
+<p align="center">
+  <img src="assets/classification.svg" alt="Voice classification pipeline" width="650" height="150" />
+</p>
+
+### Evaluation Pipeline
+
+<p align="center">
+  <img src="assets/methodology.svg" alt="Speaker-level evaluation pipeline" width="600" height="500" />
+</p>
+
+- **Data Splitting:** Stratify by gender at speaker level, keeping all recordings of each speaker in one subset.
+- **Feature Engineering:** Remove constant and highly correlated features using training data only. XGBoost does not require feature normalization.
+- **Model Tuning:** Use stratified group cross-validation with feature selection fitted independently in each fold and balanced accuracy as the scoring metric.
+- **Model Training:** Train XGBoost with the selected features and tuned parameters, monitor validation metrics and save the model in native JSON format.
+- **Model Prediction:** Evaluate unseen test speakers using recording accuracy, balanced accuracy, precision, recall, F1-score and speaker-level accuracy.
+
+## 🔁 Flowchart
+
+<p align="center">
+  <img src="assets/flowchart.svg" alt="AudioMNIST application flowchart" width="650" height="650" />
+</p>
+
+## 📈 Results
+
+### Model Training
+
+<p align="center">
+  <img src="plots/model_accuracy.png" alt="Model training and validation accuracy" width="600" height="450" />
+</p>
+
+### Model Prediction
+
+<p align="center">
+  <img src="plots/confusion_matrix.png" alt="Model prediction confusion matrix" width="550" height="450" />
+</p>
+
+Evaluation on 3,000 recordings from six unseen speakers:
+
+| Metric | Score |
+| --- | ---: |
+| Recording accuracy | 80.53% |
+| Balanced accuracy | 67.44% |
+| Speaker accuracy | 83.33% |
+
+## 💡 Conclusion
+
+The combination of time-domain and frequency-domain acoustic features with XGBoost enables accurate classification of voice recordings.

@@ -1,0 +1,20 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam activityBackgroundColor #E0F2FE
+skinparam activityBorderColor #0284C7
+start
+#FEF3C7:Launch Application\n run.py / audio_mnist.sh;
+#E0F2FE:Select Execution Modes & Run;
+partition "src/audio_mnist.py" {
+  #ECFDF5:Data Preparation;
+  #ECFDF5:Feature Engineering;
+  #ECFDF5:Speaker-Level Data Splitting;
+  #ECFDF5:Group Cross-Validation and Model Tuning;
+  #ECFDF5:Model Training;
+  #ECFDF5:Model Prediction;
+  #ECFDF5:Save to PostgreSQL (Optional);
+}
+#FEF3C7:Update Execution Status;
+stop
+@enduml

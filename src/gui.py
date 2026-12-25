@@ -1,0 +1,709 @@
+import copy
+import csv
+import ctypes
+import datetime
+import json
+import os
+import queue
+import subprocess
+import sys
+import threading
+import time
+import tkinter as tk
+from tkinter import filedialog, messagebox, ttk
+
+import yaml
+from PIL import Image, ImageDraw, ImageTk
+
+from src.setup import Setup
+
+
+class GUI:
+    """AudioMNIST graphical interface."""
+
+    modes = (
+        ("Data Preparation", "process", "-d"),
+        ("Feature Engineering", "reduction", "-f"),
+        ("Data Splitting", "split", "-s"),
+        ("Model Tuning", "optimization", "-u"),
+        ("Model Training", "training", "-t"),
+        ("Model Prediction", "prediction", "-p"),
+        ("Save to PostgreSQL", "upload", "-q"),
+    )
+
+    def __init__(self, root: tk.Tk):
+        self.root = root
+        self.SU = Setup("config.yaml")
+        self.config = self.SU.read_config()
+        self.defaults = {"config": copy.deepcopy(self.config)}
+        for key in ("model_param", "model_hyperparam"):
+            self.defaults[self.config["param"][key]] = self.SU.read_file(
+                self.SU.set_param_path(), self.config["param"][key]
+            )
+        self.parameters = copy.deepcopy(self.defaults)
+        self.colors = {
+            "white": "#FFFFFF",
+            "section": "#EFF4F8",
+            "accent": "#315E80",
+            "text": "#1E293B",
+            "muted": "#475569",
+            "border": "#CCD5DF",
+            "selected": "#D6E6F5",
+            "run": "#267345",
+            "stop": "#B54842",
+            "run_disabled": "#ADCBBB",
+            "stop_disabled": "#E3B7B5",
+        }
+        self.selected = [False] * len(self.modes)
+        self.process = None
+        self.closing = False
+        self.history_log = []
+        self.icons = {}
+        self.page = None
+
+        root.title("AudioMNIST GUI")
+        width = min(800, root.winfo_screenwidth() - 40)
+        height = min(820, root.winfo_screenheight() - 80)
+        root.geometry(f"{width}x{height}")
+        root.minsize(min(680, width), min(480, height))
+        root.configure(bg=self.colors["white"])
+        root.protocol("WM_DELETE_WINDOW", self.exit_app)
+        style = ttk.Style(root)
+        style.theme_use("clam")
+        style.configure(
+            "Audio.Horizontal.TProgressbar",
+            background=self.colors["accent"],
+            troughcolor="#DDE8ED",
+            bordercolor="#DDE8ED",
+            thickness=7,
+        )
+        self.create_menu()
+        self.main = tk.Frame(root, bg=self.colors["white"], padx=10, pady=6)
+        self.main.pack(fill=tk.BOTH, expand=True)
+        self.create_widgets()
+
+    def label(self, parent, text="", bold=False, size=10, bg=None, fg=None, **kwargs):
+        return tk.Label(
+            parent,
+            text=text,
+            bg=bg or parent["bg"],
+            fg=fg or self.colors["text"],
+            font=("Segoe UI", size, "bold" if bold else "normal"),
+            **kwargs,
+        )
+
+    def icon(self, name):
+        if name not in self.icons:
+            path = os.path.join(self.SU.set_img_path(), "icons", f"{name}.png")
+            if name in ("save", "history", "process"):
+                image = Image.new("RGBA", (24, 24))
+                draw = ImageDraw.Draw(image)
+                color = self.colors["accent"]
+                if name == "process":
+                    draw.line([(12, 21), (3, 21), (3, 3), (12, 3), (17, 8), (17, 10)], fill=color, width=2)
+                    draw.line([(12, 3), (12, 8), (17, 8)], fill=color, width=2)
+                    draw.ellipse((13, 12, 21, 20), outline=color, width=2)
+                    for dx, dy in ((0, -6), (0, 6), (-6, 0), (6, 0), (-4, -4), (4, 4), (-4, 4), (4, -4)):
+                        draw.line([(17 + dx * 0.6, 16 + dy * 0.6), (17 + dx, 16 + dy)], fill=color, width=2)
+                elif name == "save":
+                    draw.line([(4, 3), (17, 3), (21, 7), (21, 21), (3, 21), (3, 3), (4, 3)], fill=color, width=2)
+                    draw.rectangle((7, 3, 16, 9), outline=color, width=2)
+                    draw.rectangle((7, 14, 17, 21), outline=color, width=2)
+                else:
+                    draw.arc((3, 3, 21, 21), 210, 510, fill=color, width=2)
+                    draw.line([(3, 3), (3, 10), (10, 10)], fill=color, width=2)
+                    draw.line([(12, 6), (12, 12), (16, 15)], fill=color, width=2)
+                self.icons[name] = ImageTk.PhotoImage(image)
+            else:
+                with Image.open(path) as image:
+                    self.icons[name] = ImageTk.PhotoImage(image)
+        return self.icons[name]
+
+    def button(self, parent, text, command, icon=None, color=None, **kwargs):
+        background = color or self.colors["white"]
+        foreground = self.colors["white"] if color else self.colors["accent"]
+        options = dict(
+            text=text,
+            command=command,
+            bg=background,
+            fg=foreground,
+            activebackground=background,
+            activeforeground=foreground,
+            disabledforeground=foreground,
+            relief=tk.FLAT,
+            highlightthickness=1,
+            highlightbackground=self.colors["border"],
+            font=("Segoe UI", 9),
+            padx=6,
+            pady=3,
+            cursor="hand2",
+        )
+        options.update(kwargs)
+        if icon:
+            options["image"] = self.icon(icon)
+            options.setdefault("compound", tk.TOP)
+        return tk.Button(parent, **options)
+
+    def create_menu(self):
+        menu = tk.Menu(self.root)
+        menu.add_command(label="About", command=self.show_about)
+        self.root.config(menu=menu)
+
+    def section(self, title, parent=None):
+        frame = tk.Frame(parent or self.main, bg=self.colors["section"], padx=6, pady=4)
+        frame.pack(fill=tk.X, pady=(0, 4))
+        self.label(frame, title, bold=True, fg=self.colors["accent"]).pack(anchor="w")
+        return frame
+
+    def cards(self, parent, entries):
+        row = tk.Frame(parent, bg=parent["bg"])
+        row.pack(fill=tk.X, pady=(3, 0))
+        buttons = []
+        for i, (name, icon, command) in enumerate(entries):
+            button = self.button(row, name, command, icon=icon)
+            button.grid(row=0, column=i, sticky="nsew", padx=2)
+            row.columnconfigure(i, weight=1, uniform="cards")
+            buttons.append(button)
+        return buttons
+
+    def create_widgets(self):
+        self.label(
+            self.main, "Gender Recognition By Voice Analysis", bold=True, size=17
+        ).pack(pady=(2, 4))
+        with Image.open(
+            os.path.join(self.SU.set_img_path(), self.config["image"]["logo"])
+        ) as image:
+            image = image.convert("RGBA")
+            image = image.resize((650, round(image.height * 650 / image.width)), Image.LANCZOS)
+            image.thumbnail((650, 155), Image.LANCZOS)
+            self.hero = ImageTk.PhotoImage(image)
+        self.label(self.main, image=self.hero).pack()
+        self.label(
+            self.main,
+            "Classify voices using acoustic features and XGBoost.",
+            size=10,
+            fg=self.colors["muted"],
+        ).pack(pady=(2, 4))
+
+        execution = self.section("Execution Modes")
+        entries = [
+            (name, icon, lambda i=i: self.toggle_mode(i))
+            for i, (name, icon, _) in enumerate(self.modes)
+        ]
+        self.mode_buttons = self.cards(execution, entries[:4]) + self.cards(
+            execution, entries[4:]
+        )
+
+        resources = self.section("Project Resources")
+        self.resource_buttons = self.cards(
+            resources,
+            [
+                ("Data", "data", self.show_data),
+                ("Parameters", "parameters", self.show_parameters),
+                ("Results", "results", self.show_results),
+                ("Plots", "plots", self.show_plots),
+            ],
+        )
+
+        log = tk.Frame(self.main, bg=self.colors["section"], padx=6, pady=4)
+
+        heading = tk.Frame(log, bg=log["bg"])
+        heading.pack(fill=tk.X, pady=(0, 5))
+        self.label(heading, "Execution Log", bold=True, fg=self.colors["accent"]).pack(
+            side=tk.LEFT
+        )
+        self.clear_button = self.button(
+            heading, "", self.clear_log, icon="clear", padx=4, pady=2
+        )
+        self.history_button = self.button(heading, "", self.show_history, icon="history", padx=4, pady=2)
+        self.save_button = self.button(heading, "", self.save_output, icon="save", padx=4, pady=2)
+        for button in (self.history_button, self.save_button, self.clear_button):
+            button.pack(side=tk.RIGHT, padx=2)
+        self.elapsed = self.label(heading, "Elapsed: 00:00:00", fg=self.colors["muted"])
+        self.elapsed.pack(side=tk.RIGHT, padx=8)
+        self.output_text = self.text_area(
+            log, "Select execution modes and click Run.", height=3, scrollbar=True
+        )
+
+        footer = tk.Frame(self.main, bg=self.colors["white"])
+        footer.pack(side=tk.BOTTOM, fill=tk.X)
+        status = tk.Frame(footer, bg=self.colors["white"])
+        status.pack(fill=tk.X, pady=(2, 5))
+        self.status = self.label(status, "● Ready", bold=True, fg=self.colors["run"])
+        self.status.pack(side=tk.LEFT)
+        self.stage_label = self.label(
+            status, "No Stages Started", fg=self.colors["muted"]
+        )
+        self.stage_label.pack(side=tk.RIGHT)
+        self.progress = ttk.Progressbar(
+            footer, style="Audio.Horizontal.TProgressbar", maximum=1, value=0
+        )
+        self.progress.pack(fill=tk.X, pady=(0, 5))
+
+        actions = tk.Frame(footer, bg=self.colors["white"])
+        actions.pack( fill=tk.X)
+        self.run_button = self.button(
+            actions, "Run", self.run_pipeline, color=self.colors["run"]
+        )
+        self.stop_button = self.button(
+            actions, "Stop", self.stop_pipeline, color=self.colors["stop"]
+        )
+        self.close_button = self.button(
+            actions, "Close", self.exit_app, color=self.colors["accent"]
+        )
+        for i, button in enumerate(
+            (self.run_button, self.stop_button, self.close_button)
+        ):
+            button.grid(row=0, column=i, sticky="ew", padx=3, ipady=1)
+            actions.columnconfigure(i, weight=1, uniform="actions")
+        log.pack(fill=tk.BOTH, expand=True, pady=(0, 4))
+        self.update_controls()
+        self.root.update_idletasks()
+        self.root.minsize(min(self.root.winfo_reqwidth(), self.root.winfo_screenwidth() - 40), min(self.root.winfo_reqheight(), self.root.winfo_screenheight() - 100))
+
+    def text_area(self, parent, content, height=10, scrollbar=True):
+        frame = tk.Frame(parent, bg=parent["bg"])
+        frame.pack(fill=tk.BOTH, expand=True)
+        text = tk.Text(
+            frame,
+            height=height,
+            wrap=tk.WORD,
+            font=("Consolas", 9),
+            bg=self.colors["white"],
+            fg=self.colors["text"],
+            relief=tk.FLAT,
+            highlightthickness=1,
+            highlightbackground=self.colors["border"],
+            padx=8,
+            pady=6,
+        )
+        if scrollbar:
+            scroll = ttk.Scrollbar(frame, command=text.yview)
+            text.config(yscrollcommand=scroll.set)
+            scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        text.insert(tk.END, content)
+        text.config(state=tk.DISABLED)
+        return text
+
+    def create_page(self, title):
+        if self.process is not None:
+            return None
+        self.show_main()
+        self.main.pack_forget()
+        self.page = tk.Frame(self.root, bg=self.colors["white"], padx=10, pady=6)
+        self.page.pack(fill=tk.BOTH, expand=True)
+        header = tk.Frame(self.page, bg=self.colors["white"])
+        header.pack(fill=tk.X, pady=(0, 10))
+        self.button(
+            header, "Back", self.show_main, icon="previous", compound=tk.LEFT
+        ).pack(side=tk.LEFT)
+        self.label(header, title, bold=True, size=17).pack(side=tk.LEFT, expand=True)
+        tk.Frame(header, width=65, bg=header["bg"]).pack(side=tk.RIGHT)
+        return self.page
+
+    def show_main(self):
+        if self.page is not None:
+            self.page.destroy()
+            self.page = None
+        if not self.main.winfo_ismapped():
+            self.main.pack(fill=tk.BOTH, expand=True)
+
+    def show_text(self, title, content):
+        page = self.create_page(title)
+        if page is not None:
+            self.text_area(page, content)
+
+    def show_about(self):
+        self.show_text("About", self.read_text("about"))
+
+    def read_text(self, key):
+        path = os.path.join(self.SU.set_txt_path(), self.config["text"][key])
+        with open(path, encoding="utf-8") as file:
+            return file.read().replace("**", "")
+
+    def show_data(self):
+        description = (
+            "Audio — 30,000 recordings from 60 speakers.\n"
+            "Prepared — acoustic features extracted from WAV files.\n"
+            "Engineered — selected features used for modeling.\n"
+            "Predicted — test recordings and predicted classes.\n\n"
+        )
+        self.show_text("Data", description + self.read_text("cols"))
+
+    def show_parameters(self):
+        page = self.create_page("Parameters")
+        if page is None:
+            return
+        footer = tk.Frame(page, bg=page["bg"])
+        footer.pack(side=tk.BOTTOM, fill=tk.X)
+        message = self.label(footer, "Changes take effect when you click Apply.")
+        message.pack(pady=4)
+        form = tk.Frame(page, bg=self.colors["section"], padx=8, pady=4)
+        form.pack(fill=tk.BOTH, expand=True)
+        groups = [
+            ("Data Splitting & Feature Engineering", "config",
+             [("split", "val"), ("split", "test"), ("seed",), ("threshold", "corr")]),
+        ]
+        for title, key in (("Model Parameters", "model_param"), ("Tuning Grid", "model_hyperparam")):
+            name = self.config["param"][key]
+            groups.append((title, name, [(k,) for k in self.defaults[name]]))
+        fields = []
+        row = 0
+        form.columnconfigure(0, weight=1)
+        form.columnconfigure(1, weight=1)
+        for title, name, keys in groups:
+            self.label(form, title, bold=True, fg=self.colors["accent"]).grid(
+                row=row, column=0, columnspan=2, sticky="w", pady=(4, 2)
+            )
+            row += 1
+            for key in keys:
+                label = {"val": "Validation Fraction", "test": "Test Fraction",
+                         "corr": "Correlation Threshold"}.get(key[-1], key[-1].replace("_", " ").title())
+                self.label(form, label, size=10).grid(row=row, column=0, sticky="w")
+                entry = ttk.Entry(form)
+                entry.grid(row=row, column=1, sticky="ew", pady=1)
+                entry.bind("<KeyRelease>", lambda _: message.config(text="Changes not applied."))
+                fields.append((name, key, entry))
+                row += 1
+
+        def fill(values):
+            for name, key, entry in fields:
+                value = values[name]
+                for part in key:
+                    value = value[part]
+                entry.delete(0, tk.END)
+                entry.insert(0, str(value))
+
+        def restore():
+            fill(self.defaults)
+            message.config(text="Defaults restored. Click Apply to use them.")
+
+        def apply():
+            values = copy.deepcopy(self.defaults)
+            try:
+                for name, key, entry in fields:
+                    target = values[name]
+                    for part in key[:-1]:
+                        target = target[part]
+                    original = target[key[-1]]
+                    value = yaml.safe_load(entry.get())
+                    if type(value) is not type(original) and not (
+                        type(original) is float and type(value) is int
+                    ):
+                        raise ValueError(f"Invalid value for {key[-1]}")
+                    if isinstance(original, list):
+                        if not value or any(type(v) is not type(original[0]) for v in value):
+                            raise ValueError(f"Invalid tuning grid for {key[-1]}")
+                    target[key[-1]] = value
+                config = values["config"]
+                val, test = config["split"]["val"], config["split"]["test"]
+                if not (0 < val < 1 and 0 < test < 1 and val + test < 1):
+                    raise ValueError("Validation and test fractions must be positive and sum to less than 1.")
+                if not 0 < config["threshold"]["corr"] <= 1 or not 0 <= config["seed"] < 2**32:
+                    raise ValueError("Invalid correlation threshold or seed.")
+                for key in ("model_param", "model_hyperparam"):
+                    model = values[self.config["param"][key]]
+                    for param in ("learning_rate", "max_depth", "n_estimators"):
+                        candidates = model[param] if isinstance(model[param], list) else [model[param]]
+                        if any(not 0 < v < float("inf") for v in candidates):
+                            raise ValueError(f"{param} must be positive and finite.")
+                self.parameters = values
+                message.config(text="Parameters applied.")
+            except (ValueError, yaml.YAMLError) as error:
+                messagebox.showerror("Invalid Parameters", str(error))
+                message.config(text="Parameters not applied.")
+
+        fill(self.parameters)
+        self.button(footer, "Restore Defaults", restore).pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.button(footer, "Apply", apply, color=self.colors["run"]).pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+    def show_results(self):
+        lines = []
+        predicted = os.path.join(
+            self.SU.set_data_path(), self.config["data"]["predicted"]
+        )
+        try:
+            with open(predicted, encoding="utf-8", newline="") as file:
+                rows = list(csv.DictReader(file))
+            target, prediction = self.config["target"], self.config["predicted"]
+            if rows:
+                correct = sum(
+                    float(row[target]) == float(row[prediction]) for row in rows
+                )
+                lines.extend(
+                    [
+                        "Saved Predictions",
+                        f"Recordings: {len(rows)}",
+                        f"Recorded Accuracy: {correct / len(rows):.2%}",
+                        "Split: "
+                        + (
+                            "speaker IDs available"
+                            if "speaker_id" in rows[0]
+                            else "legacy recording-level"
+                        ),
+                        "",
+                    ]
+                )
+        except (OSError, KeyError, ValueError) as error:
+            lines.extend([f"Predictions unavailable: {error}", ""])
+        try:
+            params = self.SU.read_file(
+                self.SU.set_result_path(), self.config["result"]["model_param_best"]
+            )
+            lines.append("Saved Best Parameters")
+            lines.extend(f"{key}: {value}" for key, value in params.items())
+        except (OSError, ValueError) as error:
+            lines.append(f"Tuning results unavailable: {error}")
+        try:
+            metrics = self.SU.read_file(
+                self.SU.set_result_path(), self.config["result"]["model_res"]
+            )
+            lines.append("\nSaved Model Metrics")
+            for key, name in (
+                ("validation_0", "Training"),
+                ("validation_1", "Validation"),
+            ):
+                values = metrics[key]
+                if values.get("accuracy"):
+                    lines.append(f"{name} Accuracy: {values['accuracy'][-1]:.2%}")
+                if values.get("logloss"):
+                    lines.append(f"{name} Log Loss: {values['logloss'][-1]:.4f}")
+        except (OSError, KeyError, TypeError, ValueError) as error:
+            lines.append(f"Training metrics unavailable: {error}")
+        self.show_text("Results", "\n".join(lines))
+
+    def show_plots(self):
+        page = self.create_page("Plots")
+        if page is None:
+            return
+        path = self.SU.set_plot_path()
+        self.plot_files = (
+            sorted(
+                os.path.join(path, name)
+                for name in os.listdir(path)
+                if name.lower().endswith(".png")
+            )
+            if os.path.isdir(path)
+            else []
+        )
+        if not self.plot_files:
+            self.label(page, "No plots available.").pack(pady=20)
+            return
+        self.plot_index = 0
+        self.plot_label = self.label(page)
+        self.plot_label.pack(fill=tk.BOTH, expand=True)
+        navigation = tk.Frame(page, bg=page["bg"])
+        navigation.pack(fill=tk.X, pady=8)
+        self.button(navigation, "", lambda: self.change_plot(-1), "previous").pack(
+            side=tk.LEFT
+        )
+        self.plot_count = self.label(navigation)
+        self.plot_count.pack(side=tk.LEFT, expand=True)
+        self.button(navigation, "", lambda: self.change_plot(1), "next").pack(
+            side=tk.RIGHT
+        )
+        self.change_plot(0)
+
+    def change_plot(self, offset):
+        self.plot_index = (self.plot_index + offset) % len(self.plot_files)
+        with Image.open(self.plot_files[self.plot_index]) as image:
+            image.thumbnail(
+                (
+                    max(200, self.root.winfo_width() - 50),
+                    max(200, self.root.winfo_height() - 145),
+                ),
+                Image.LANCZOS,
+            )
+            self.plot_photo = ImageTk.PhotoImage(image)
+        self.plot_label.config(image=self.plot_photo)
+        self.plot_count.config(text=f"{self.plot_index + 1} / {len(self.plot_files)}")
+
+    def toggle_mode(self, index):
+        self.selected[index] = not self.selected[index]
+        self.update_controls()
+
+    def update_controls(self):
+        running = self.process is not None
+        for button, selected in zip(self.mode_buttons, self.selected):
+            background = self.colors["selected"] if selected else self.colors["white"]
+            button.config(
+                bg=background,
+                activebackground=background,
+                font=("Segoe UI", 9, "bold" if selected else "normal"),
+                state=tk.DISABLED if running else tk.NORMAL,
+            )
+        for button in (*self.resource_buttons, self.clear_button, self.history_button, self.save_button):
+            button.config(state=tk.DISABLED if running else tk.NORMAL)
+        enabled = not running and any(self.selected)
+        self.run_button.config(
+            state=tk.NORMAL if enabled else tk.DISABLED,
+            bg=self.colors["run" if enabled else "run_disabled"],
+        )
+        self.stop_button.config(
+            state=tk.NORMAL if running else tk.DISABLED,
+            bg=self.colors["stop" if running else "stop_disabled"],
+        )
+
+    def clear_log(self):
+        self.output_text.config(state=tk.NORMAL)
+        self.output_text.delete("1.0", tk.END)
+        self.output_text.config(state=tk.DISABLED)
+
+    def log(self, message):
+        self.output_text.config(state=tk.NORMAL)
+        self.output_text.insert(tk.END, message)
+        self.output_text.see(tk.END)
+        self.output_text.config(state=tk.DISABLED)
+
+    def save_output(self):
+        path = filedialog.asksaveasfilename(
+            defaultextension=".txt",
+            filetypes=[("Text Files", "*.txt")],
+            initialfile=datetime.datetime.now().strftime("run_%d%m%Y_%H%M%S.txt"),
+        )
+        if path:
+            with open(path, "w", encoding="utf-8") as file:
+                file.write(self.output_text.get("1.0", "end-1c"))
+
+    def show_history(self):
+        content = "\n\n".join(self.history_log) or "No runs recorded."
+        self.show_text("History", content)
+
+    def run_pipeline(self):
+        if self.process is not None or not any(self.selected):
+            return
+        if self.selected[-1] and not messagebox.askyesno(
+            "PostgreSQL", "Replace the configured PostgreSQL tables?"
+        ):
+            return
+        command = [sys.executable, "-u", "-m", "src.audio_mnist"]
+        for (_, _, flag), selected in zip(self.modes, self.selected):
+            command.extend([flag, str(selected).lower()])
+        self.clear_log()
+        try:
+            self.process = subprocess.Popen(
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                cwd=self.SU.root,
+                env={**os.environ, "PYTHONIOENCODING": "utf-8",
+                     "AUDIOMNIST_PARAMETERS": json.dumps(self.parameters)},
+            )
+        except OSError as error:
+            self.log(f"Error: {error}")
+            self.status.config(text="● Failed", fg=self.colors["stop"])
+            return
+
+        effective = self.selected.copy()
+        effective[2] = effective[2] or any(effective[3:6])
+        self.stages = [
+            mode[0] for mode, enabled in zip(self.modes, effective) if enabled
+        ]
+        self.stage_index = -1
+        self.progress.config(maximum=len(self.stages), value=0)
+        self.stage_label.config(text=f"0/{len(self.stages)} Stages Completed")
+        self.status.config(text="● Running", fg=self.colors["accent"])
+        self.started = time.monotonic()
+        self.elapsed.config(text="Elapsed: 00:00:00")
+        self.stopped = False
+        self.messages = queue.SimpleQueue()
+        self.log("Running application...\n")
+        self.update_controls()
+        threading.Thread(target=self.read_output, daemon=True).start()
+        self.root.after(100, self.poll_output)
+
+    def read_output(self):
+        with self.process.stdout as stream:
+            for line in stream:
+                self.messages.put(line)
+        self.messages.put(None)
+
+    def poll_output(self):
+        elapsed = int(time.monotonic() - self.started)
+        self.elapsed.config(
+            text=f"Elapsed: {elapsed // 3600:02}:{elapsed // 60 % 60:02}:{elapsed % 60:02}"
+        )
+        while not self.messages.empty():
+            line = self.messages.get()
+            if line is None:
+                code = self.process.poll()
+                if code is None:
+                    self.messages.put(None)
+                    break
+                self.finish_run(code)
+                return
+            stage = line.strip().removesuffix("...")
+            if stage.lower() == "save to postgresql":
+                stage = "Save to PostgreSQL"
+            if stage in self.stages and self.stages.index(stage) > self.stage_index:
+                self.stage_index = self.stages.index(stage)
+                self.progress.config(value=self.stage_index)
+                self.stage_label.config(
+                    text=f"{self.stage_index}/{len(self.stages)} Stages Completed"
+                )
+                if not self.stopped:
+                    self.status.config(text=f"● Running: {stage}")
+            self.log(line)
+        self.root.after(100, self.poll_output)
+
+    def finish_run(self, code):
+        if self.stopped:
+            status, color = "Stopped", "#92400E"
+        elif code:
+            status, color = f"Failed (exit code {code})", self.colors["stop"]
+        else:
+            status, color = "Completed", self.colors["run"]
+            self.progress.config(value=len(self.stages))
+            self.stage_label.config(
+                text=f"{len(self.stages)}/{len(self.stages)} Stages Completed"
+            )
+        self.status.config(text=f"● {status}", fg=color)
+        self.log(f"\n{status}.\n")
+        self.history_log.append(
+            datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            + "\n"
+            + ", ".join(
+                mode[0] for mode, enabled in zip(self.modes, self.selected) if enabled
+            )
+            + "\n"
+            + self.output_text.get("1.0", "end-1c")
+        )
+        self.process = None
+        self.update_controls()
+        if self.closing:
+            self.root.destroy()
+
+    def stop_pipeline(self):
+        if self.process is not None and self.process.poll() is None:
+            self.stopped = True
+            self.status.config(text="● Stopping", fg="#92400E")
+            self.stop_button.config(state=tk.DISABLED, bg=self.colors["stop_disabled"])
+            self.log("Stopping application...\n")
+            self.process.terminate()
+
+    def exit_app(self):
+        if self.process is not None:
+            if messagebox.askyesno("Close", "Stop the current run and close?"):
+                self.closing = True
+                self.stop_pipeline()
+        else:
+            self.root.destroy()
+
+
+def main():
+    if sys.platform == "win32":
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except (AttributeError, OSError):
+            ctypes.windll.user32.SetProcessDPIAware()
+    root = tk.Tk()
+    GUI(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

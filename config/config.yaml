@@ -1,4 +1,4 @@
-project: "C:/GitProjects/audio-mnist"
+project: "."
 meta: "audioMNIST_meta.txt"
 data:
   prepared: "data_prepared.csv"
@@ -7,10 +7,7 @@ data:
 html:
   profile: "profiling_report.html"
 image:
-  exit: "exit.png"
-  info: "info.png"
-  logo: "logo.png"
-  run: "run.png"
+  logo: "classification.png"
 param:
   model_param: "model_parameters.yaml"
   model_hyperparam: "model_hyperparameters.yaml"
@@ -26,7 +23,7 @@ plot:
   model_loss: "model_loss.png"
   shap_sum: "shapley_summary.png"
 result:
-  model_obj: "model_object.pkl"
+  model_obj: "model_object.json"
   model_param_best: "model_param_best.yaml"
   model_res: "model_result.yaml"
 text:
@@ -40,3 +37,5 @@ threshold:
 target: "gender"
 labels: ["Female", "Male"]
 predicted: predicted
+
+seed: 42
