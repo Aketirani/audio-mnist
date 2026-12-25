@@ -123,7 +123,7 @@ class DataVisualization:
                 palette="pastel",
                 ax=ax,
             )
-            ax.set_title(f"Distribution of {col}")
+            ax.set_title(f"Distribution of {col.replace('_', ' ').title()}")
             ax.set_xlabel("")
             ax.set_ylabel("Count")
         for i in range(num_columns, num_rows * 2):
@@ -150,9 +150,9 @@ class DataVisualization:
                 legend=False,
                 ax=ax,
             )
-            ax.set_title(f"Box Plot of {col}")
-            ax.set_xlabel(target_column)
-            ax.set_ylabel(col)
+            ax.set_title(f"Box Plot of {col.replace(chr(95), chr(32)).title()}")
+            ax.set_xlabel(target_column.replace("_", " ").title())
+            ax.set_ylabel(col.replace("_", " ").title())
         for i in range(num_columns, num_rows * 2):
             fig.delaxes(axes[i])
         self._save_plot(plot_name)
