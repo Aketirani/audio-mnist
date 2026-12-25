@@ -168,8 +168,8 @@ class GUI:
             os.path.join(self.SU.set_img_path(), self.config["image"]["logo"])
         ) as image:
             image = image.convert("RGBA")
-            image = image.resize((480, round(image.height * 480 / image.width)), Image.LANCZOS)
-            image.thumbnail((480, 115), Image.LANCZOS)
+            image = image.resize((650, round(image.height * 650 / image.width)), Image.LANCZOS)
+            image.thumbnail((650, 155), Image.LANCZOS)
             self.hero = ImageTk.PhotoImage(image)
         self.label(self.main, image=self.hero).pack()
         self.label(
