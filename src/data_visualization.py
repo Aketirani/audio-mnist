@@ -190,8 +190,10 @@ class DataVisualization:
         import shap
 
         # Native TreeSHAP avoids version-dependent model parsing in SHAP.
+        best = xgb_model.get_booster().attr("best_iteration")
+        iteration_range = (0, int(best) + 1) if best is not None else (0, 0)
         contributions = xgb_model.get_booster().predict(
-            xgb.DMatrix(test_X), pred_contribs=True
+            xgb.DMatrix(test_X), pred_contribs=True, iteration_range=iteration_range
         )
         shap_values = contributions[:, :-1]
         shap.summary_plot(
