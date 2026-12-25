@@ -13,9 +13,12 @@ class DataSplitting:
         test_size: float,
         seed: int = 42,
     ) -> tuple:
-        """Stratify by speaker when IDs are available, otherwise by recording."""
-        grouped = "speaker_id" in dataframe.columns
-        samples = dataframe.drop_duplicates("speaker_id") if grouped else dataframe
+        """Stratify by speaker, keeping every recording of a speaker together."""
+        if "speaker_id" not in dataframe or dataframe["speaker_id"].isna().any():
+            raise ValueError("Speaker IDs required. Run Data Preparation first.")
+        if dataframe.groupby("speaker_id")[target_column].nunique().gt(1).any():
+            raise ValueError("Inconsistent speaker labels.")
+        samples = dataframe.drop_duplicates("speaker_id")
         train, val_test = train_test_split(
             samples,
             test_size=val_size + test_size,
@@ -28,12 +31,10 @@ class DataSplitting:
             stratify=val_test[target_column],
             random_state=seed,
         )
-        if grouped:
-            return tuple(
-                dataframe[dataframe["speaker_id"].isin(part["speaker_id"])]
-                for part in (train, val, test)
-            )
-        return train, val, test
+        return tuple(
+            dataframe[dataframe["speaker_id"].isin(part["speaker_id"])]
+            for part in (train, val, test)
+        )
 
     @staticmethod
     def prepare_data(train_df, val_df, test_df, target_column: str) -> tuple:
