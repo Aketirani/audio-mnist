@@ -1,4 +1,5 @@
 import copy
+import ctypes
 import csv
 import json
 import datetime
@@ -61,10 +62,10 @@ class GUI:
         self.page = None
 
         root.title("AudioMNIST GUI")
-        width = min(850, root.winfo_screenwidth() - 40)
-        height = min(720, root.winfo_screenheight() - 100)
+        width = min(800, root.winfo_screenwidth() - 40)
+        height = min(680, root.winfo_screenheight() - 100)
         root.geometry(f"{width}x{height}")
-        root.minsize(min(760, width), min(480, height))
+        root.minsize(min(680, width), min(480, height))
         root.configure(bg=self.colors["white"])
         root.protocol("WM_DELETE_WINDOW", self.exit_app)
         style = ttk.Style(root)
@@ -74,14 +75,14 @@ class GUI:
             background=self.colors["accent"],
             troughcolor="#DDE8ED",
             bordercolor="#DDE8ED",
-            thickness=10,
+            thickness=7,
         )
         self.create_menu()
-        self.main = tk.Frame(root, bg=self.colors["white"], padx=14, pady=10)
+        self.main = tk.Frame(root, bg=self.colors["white"], padx=10, pady=6)
         self.main.pack(fill=tk.BOTH, expand=True)
         self.create_widgets()
 
-    def label(self, parent, text="", bold=False, size=11, bg=None, fg=None, **kwargs):
+    def label(self, parent, text="", bold=False, size=10, bg=None, fg=None, **kwargs):
         return tk.Label(
             parent,
             text=text,
@@ -126,9 +127,9 @@ class GUI:
             relief=tk.FLAT,
             highlightthickness=1,
             highlightbackground=self.colors["border"],
-            font=("Segoe UI", 10),
-            padx=8,
-            pady=6,
+            font=("Segoe UI", 9),
+            padx=6,
+            pady=3,
             cursor="hand2",
         )
         options.update(kwargs)
@@ -143,36 +144,38 @@ class GUI:
         self.root.config(menu=menu)
 
     def section(self, title, parent=None):
-        frame = tk.Frame(parent or self.main, bg=self.colors["section"], padx=8, pady=6)
-        frame.pack(fill=tk.X, pady=(0, 7))
+        frame = tk.Frame(parent or self.main, bg=self.colors["section"], padx=6, pady=4)
+        frame.pack(fill=tk.X, pady=(0, 4))
         self.label(frame, title, bold=True, fg=self.colors["accent"]).pack(anchor="w")
         return frame
 
     def cards(self, parent, entries):
         row = tk.Frame(parent, bg=parent["bg"])
-        row.pack(fill=tk.X, pady=(5, 0))
+        row.pack(fill=tk.X, pady=(3, 0))
         buttons = []
         for i, (name, icon, command) in enumerate(entries):
             button = self.button(row, name, command, icon=icon)
-            button.grid(row=0, column=i, sticky="nsew", padx=3)
+            button.grid(row=0, column=i, sticky="nsew", padx=2)
             row.columnconfigure(i, weight=1, uniform="cards")
             buttons.append(button)
         return buttons
 
     def create_widgets(self):
         self.label(
-            self.main, "Gender Recognition By Voice Analysis", bold=True, size=20
-        ).pack(pady=(4, 8))
+            self.main, "Gender Recognition By Voice Analysis", bold=True, size=17
+        ).pack(pady=(2, 4))
         with Image.open(
             os.path.join(self.SU.set_img_path(), self.config["image"]["logo"])
         ) as image:
-            image.thumbnail((360, 85), Image.LANCZOS)
+            image = image.convert("RGBA")
+            image = image.resize((480, round(image.height * 480 / image.width)), Image.LANCZOS)
+            image.thumbnail((480, 115), Image.LANCZOS)
             self.hero = ImageTk.PhotoImage(image)
         self.label(self.main, image=self.hero).pack()
         self.label(
             self.main,
             "Classify voices using acoustic features and XGBoost.",
-            size=12,
+            size=10,
             fg=self.colors["muted"],
         ).pack(pady=(2, 4))
 
@@ -196,7 +199,7 @@ class GUI:
             ],
         )
 
-        log = tk.Frame(self.main, bg=self.colors["section"], padx=8, pady=6)
+        log = tk.Frame(self.main, bg=self.colors["section"], padx=6, pady=4)
 
         heading = tk.Frame(log, bg=log["bg"])
         heading.pack(fill=tk.X, pady=(0, 5))
@@ -227,7 +230,7 @@ class GUI:
         self.progress = ttk.Progressbar(
             self.main, style="Audio.Horizontal.TProgressbar", maximum=1, value=0
         )
-        self.progress.pack(fill=tk.X, pady=(0, 9))
+        self.progress.pack(fill=tk.X, pady=(0, 5))
 
         actions = tk.Frame(self.main, bg=self.colors["white"])
         actions.pack(fill=tk.X)
@@ -243,7 +246,7 @@ class GUI:
         for i, button in enumerate(
             (self.run_button, self.stop_button, self.close_button)
         ):
-            button.grid(row=0, column=i, sticky="ew", padx=3, ipady=3)
+            button.grid(row=0, column=i, sticky="ew", padx=3, ipady=1)
             actions.columnconfigure(i, weight=1, uniform="actions")
         log.pack(fill=tk.BOTH, expand=True, pady=(0, 8), before=status)
         self.update_controls()
@@ -255,7 +258,7 @@ class GUI:
             frame,
             height=height,
             wrap=tk.WORD,
-            font=("Consolas", 10),
+            font=("Consolas", 9),
             bg=self.colors["white"],
             fg=self.colors["text"],
             relief=tk.FLAT,
@@ -278,14 +281,14 @@ class GUI:
             return None
         self.show_main()
         self.main.pack_forget()
-        self.page = tk.Frame(self.root, bg=self.colors["white"], padx=14, pady=10)
+        self.page = tk.Frame(self.root, bg=self.colors["white"], padx=10, pady=6)
         self.page.pack(fill=tk.BOTH, expand=True)
         header = tk.Frame(self.page, bg=self.colors["white"])
         header.pack(fill=tk.X, pady=(0, 10))
         self.button(
             header, "Back", self.show_main, icon="previous", compound=tk.LEFT
         ).pack(side=tk.LEFT)
-        self.label(header, title, bold=True, size=20).pack(side=tk.LEFT, expand=True)
+        self.label(header, title, bold=True, size=17).pack(side=tk.LEFT, expand=True)
         tk.Frame(header, width=65, bg=header["bg"]).pack(side=tk.RIGHT)
         return self.page
 
@@ -517,7 +520,7 @@ class GUI:
             button.config(
                 bg=background,
                 activebackground=background,
-                font=("Segoe UI", 10, "bold" if selected else "normal"),
+                font=("Segoe UI", 9, "bold" if selected else "normal"),
                 state=tk.DISABLED if running else tk.NORMAL,
             )
         for button in (*self.resource_buttons, self.clear_button, self.history_button, self.save_button):
@@ -682,6 +685,11 @@ class GUI:
 
 
 def main():
+    if sys.platform == "win32":
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except (AttributeError, OSError):
+            ctypes.windll.user32.SetProcessDPIAware()
     root = tk.Tk()
     GUI(root)
     root.mainloop()
