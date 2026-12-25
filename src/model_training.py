@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 import yaml
 from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.metrics import balanced_accuracy_score
 from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
 from xgboost import XGBClassifier
@@ -49,13 +50,17 @@ class ModelTraining:
         y_val: np.ndarray,
     ) -> None:
         """Fit the model on training data."""
-        self.model.set_params(eval_metric=["logloss", "error"])
+        self.model.set_params(eval_metric=["error", "logloss"], early_stopping_rounds=20)
         self.result = self.model.fit(
             X_train,
             y_train,
             eval_set=[(X_train, y_train), (X_val, y_val)],
             verbose=0,
         )
+        probabilities = self.model.predict_proba(X_val)[:, 1]
+        thresholds = np.linspace(0.1, 0.9, 81)
+        threshold = max(thresholds, key=lambda t: (balanced_accuracy_score(y_val, probabilities >= t), -abs(t - 0.5)))
+        self.model.get_booster().set_attr(decision_threshold=str(float(threshold)))
 
     def save_model_object(self, file_path: str, file_name: str) -> None:
         """Save the object of a model."""
@@ -71,6 +76,8 @@ class ModelTraining:
                 }
                 for name, values in self.result.evals_result_.items()
             }
+            metrics["best_iteration"] = self.model.best_iteration
+            metrics["decision_threshold"] = float(self.model.get_booster().attr("decision_threshold"))
             json.dump(metrics, f)
 
     def set_params_grid(self, grid_params: dict):
@@ -80,7 +87,7 @@ class ModelTraining:
     def grid_search(self, X_train, y_train, X_val, y_val, groups=None, seed=42, threshold=0.95):
         """Tune on training data only, keeping speakers together in cross-validation."""
         cv = (
-            StratifiedGroupKFold(n_splits=3, shuffle=True, random_state=seed)
+            StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
             if groups is not None
             else 3
         )

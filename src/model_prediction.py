@@ -19,7 +19,8 @@ class ModelPrediction:
     @staticmethod
     def predict(model_object: object, X_test: pd.DataFrame) -> pd.Series:
         """Make predictions on test data using a loaded pre-trained model."""
-        predictions = model_object.predict(X_test)
+        threshold = model_object.get_booster().attr("decision_threshold")
+        predictions = (model_object.predict_proba(X_test)[:, 1] >= float(threshold or 0.5)).astype(int)
         return pd.Series(predictions)
 
     @staticmethod

@@ -43,3 +43,5 @@ coverage.xml
 *.npy
 *.xlsx
 *.hdf5
+
+/results/profiling_report.html

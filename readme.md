@@ -14,7 +14,7 @@
 
 ## 🔍 Overview
 
-This project classifies voice recordings using time-domain and frequency-domain features. The object-oriented application covers:
+This project classifies voice recordings using statistical, pitch and spectral envelope features. The object-oriented application covers:
 
 - **Data processing:** Audio preparation, feature extraction and feature selection.
 - **Machine learning:** Data splitting, model tuning, training and prediction.
@@ -116,7 +116,7 @@ audio-mnist/
 | `data/data_engineered.csv` | Selected features |
 | `data/data_predicted.csv` | Model predictions |
 
-See the [profiling report](results/profiling_report.html) for descriptive statistics and feature distributions.
+See the [plots](plots/) for feature distributions and correlations.
 
 ## 🧠 Methodology
 
@@ -124,7 +124,7 @@ See [Mathematical Formulation](docs/methodology.md) for feature extraction, spea
 
 ### Feature Extraction
 
-Recordings are resampled to 8 kHz and padded to one second. Statistical features are extracted from the time and frequency domains.
+Recordings are resampled to 8 kHz and padded to one second. Statistical features are extracted from the time and frequency domains. Pitch, spectral bandwidth, roll-off and 13 MFCC means and standard deviations are extracted from unpadded speech.
 
 ### Model Training
 
@@ -140,8 +140,8 @@ Recordings are resampled to 8 kHz and padded to one second. Statistical features
 
 - **Data Splitting:** Stratify by gender at speaker level, keeping all recordings of each speaker in one subset.
 - **Feature Engineering:** Remove constant and highly correlated features using training data only. XGBoost does not require feature normalization.
-- **Model Tuning:** Use stratified group cross-validation with feature selection fitted independently in each fold and balanced accuracy as the scoring metric.
-- **Model Training:** Train XGBoost with the selected features and tuned parameters, monitor validation metrics and save the model in native JSON format.
+- **Model Tuning:** Use five-fold stratified group cross-validation with feature selection fitted independently in each fold and balanced accuracy as the scoring metric. Tune class weights alongside tree parameters.
+- **Model Training:** Train XGBoost with the selected features and tuned parameters, apply early stopping on validation log loss, select a decision threshold using validation balanced accuracy and save the model in native JSON format.
 - **Model Prediction:** Evaluate unseen test speakers using recording accuracy, balanced accuracy, precision, recall, F1-score and speaker-level accuracy.
 
 ## 🔁 Flowchart
@@ -168,10 +168,10 @@ Evaluation on 3,000 recordings from six unseen speakers:
 
 | Metric | Score |
 | --- | ---: |
-| Recording accuracy | 80.53% |
-| Balanced accuracy | 67.44% |
-| Speaker accuracy | 83.33% |
+| Recording accuracy | 99.03% |
+| Balanced accuracy | 99.18% |
+| Speaker accuracy | 100.00% |
 
 ## 💡 Conclusion
 
-The combination of time-domain and frequency-domain acoustic features with XGBoost enables accurate classification of voice recordings.
+The combination of statistical, pitch and spectral envelope features with XGBoost achieves 99.03% recording accuracy and 99.18% balanced accuracy, correctly classifying all six unseen test speakers.
