@@ -355,7 +355,7 @@ class GUI:
         body.pack(fill=tk.X, pady=(4, 2))
         body.columnconfigure(1, weight=1)
         for i, (name, value) in enumerate(rows):
-            self.label(body, name, anchor="w", width=22).grid(
+            self.label(body, name, bold=True, anchor="w", width=22).grid(
                 row=i, column=0, sticky="nw", pady=3
             )
             label = self.label(body, value, anchor="w", justify=tk.LEFT)
@@ -407,7 +407,7 @@ class GUI:
             for key in keys:
                 label = {"val": "Validation Fraction", "test": "Test Fraction",
                          "corr": "Correlation Threshold"}.get(key[-1], key[-1].replace("_", " ").title())
-                self.label(form, label, size=10).grid(row=row, column=0, sticky="w")
+                self.label(form, label, bold=True, size=10).grid(row=row, column=0, sticky="w")
                 entry = ttk.Entry(form)
                 entry.grid(row=row, column=1, sticky="ew", pady=1)
                 entry.bind("<KeyRelease>", lambda _: message.config(text="Changes not applied."))
