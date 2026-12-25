@@ -86,6 +86,7 @@ audio-mnist/
 ├── audio/                   # Audio recordings and speaker metadata
 ├── config/                  # Configuration and model parameters
 ├── data/                    # Prepared, engineered and predicted datasets
+├── docs/                    # Methodology and GUI documentation
 ├── logs/                    # Execution logs (generated at runtime)
 ├── plots/                   # Generated plots
 ├── results/                 # Model and experiment results
@@ -94,7 +95,6 @@ audio-mnist/
 │   ├── gui.py               # Graphical user interface
 │   └── ...                  # Supporting modules
 ├── tests/                   # Unit tests
-├── docs/                    # Methodology and GUI documentation
 ├── .gitattributes           # Git file attributes
 ├── .gitignore               # Git ignore rules
 ├── .pre-commit-config.yaml   # Formatting and test hooks
