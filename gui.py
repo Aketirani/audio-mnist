@@ -1,4 +1,6 @@
+import copy
 import csv
+import json
 import datetime
 import os
 import queue
@@ -32,6 +34,12 @@ class GUI:
         self.root = root
         self.SU = Setup("config.yaml")
         self.config = self.SU.read_config()
+        self.defaults = {"config": copy.deepcopy(self.config)}
+        for key in ("model_param", "model_hyperparam"):
+            self.defaults[self.config["param"][key]] = self.SU.read_file(
+                self.SU.set_param_path(), self.config["param"][key]
+            )
+        self.parameters = copy.deepcopy(self.defaults)
         self.colors = {
             "white": "#FFFFFF",
             "section": "#EFF4F8",
@@ -53,8 +61,8 @@ class GUI:
         self.page = None
 
         root.title("AudioMNIST GUI")
-        width = min(1100, root.winfo_screenwidth() - 40)
-        height = min(800, root.winfo_screenheight() - 100)
+        width = min(850, root.winfo_screenwidth() - 40)
+        height = min(720, root.winfo_screenheight() - 100)
         root.geometry(f"{width}x{height}")
         root.minsize(min(760, width), min(480, height))
         root.configure(bg=self.colors["white"])
@@ -158,13 +166,7 @@ class GUI:
             fg=self.colors["muted"],
         ).pack(pady=(2, 4))
 
-        panels = tk.Frame(self.main, bg=self.colors["white"])
-        panels.pack(fill=tk.X)
-        left = tk.Frame(panels, bg=panels["bg"])
-        left.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        right = tk.Frame(panels, bg=panels["bg"])
-        right.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(8, 0))
-        execution = self.section("Execution Modes", left)
+        execution = self.section("Execution Modes")
         entries = [
             (name, icon, lambda i=i: self.toggle_mode(i))
             for i, (name, icon, _) in enumerate(self.modes)
@@ -173,20 +175,19 @@ class GUI:
             execution, entries[4:]
         )
 
-        resources = self.section("Project Resources", left)
+        resources = self.section("Project Resources")
         self.resource_buttons = self.cards(
             resources,
             [
                 ("Data", "data", self.show_data),
+                ("Parameters", "parameters", self.show_parameters),
                 ("Results", "results", self.show_results),
                 ("Plots", "plots", self.show_plots),
             ],
         )
 
-        self.create_parameters(right)
-
         log = tk.Frame(self.main, bg=self.colors["section"], padx=8, pady=6)
-        log.pack(fill=tk.BOTH, expand=True, pady=(0, 8))
+
         heading = tk.Frame(log, bg=log["bg"])
         heading.pack(fill=tk.X, pady=(0, 5))
         self.label(heading, "Execution Log", bold=True, fg=self.colors["accent"]).pack(
@@ -234,6 +235,7 @@ class GUI:
         ):
             button.grid(row=0, column=i, sticky="ew", padx=3, ipady=3)
             actions.columnconfigure(i, weight=1, uniform="actions")
+        log.pack(fill=tk.BOTH, expand=True, pady=(0, 8), before=status)
         self.update_controls()
 
     def text_area(self, parent, content, height=10, scrollbar=True):
@@ -306,63 +308,92 @@ class GUI:
         )
         self.show_text("Data", description + self.read_text("cols"))
 
-    def create_parameters(self, parent):
-        section = self.section("Parameters", parent)
-        self.parameter_entries = []
-        config_path = os.path.join(self.SU.root, "config", self.SU.cfg_file)
+    def show_parameters(self):
+        page = self.create_page("Parameters")
+        if page is None:
+            return
+        footer = tk.Frame(page, bg=page["bg"])
+        footer.pack(side=tk.BOTTOM, fill=tk.X)
+        message = self.label(footer, "Changes take effect when you click Apply.")
+        message.pack(pady=4)
+        form = tk.Frame(page, bg=self.colors["section"], padx=8, pady=4)
+        form.pack(fill=tk.BOTH, expand=True)
         groups = [
-            ("Data Splitting", config_path, self.config, [
-                ("split", "val"), ("split", "test"), ("seed",), ("threshold", "corr")
-            ]),
+            ("Data Splitting & Feature Engineering", "config",
+             [("split", "val"), ("split", "test"), ("seed",), ("threshold", "corr")]),
         ]
         for title, key in (("Model Parameters", "model_param"), ("Tuning Grid", "model_hyperparam")):
-            filename = self.config["param"][key]
-            path = os.path.join(self.SU.set_param_path(), filename)
-            values = self.SU.read_file(self.SU.set_param_path(), filename)
-            groups.append((title, path, values, [(key,) for key in values]))
-        for title, path, values, keys in groups:
-            self.label(section, title, bold=True, size=10).pack(anchor="w")
-            grid = tk.Frame(section, bg=section["bg"])
-            grid.pack(fill=tk.X)
-            for i, key in enumerate(keys):
-                value = values
+            name = self.config["param"][key]
+            groups.append((title, name, [(k,) for k in self.defaults[name]]))
+        fields = []
+        row = 0
+        form.columnconfigure(0, weight=1)
+        form.columnconfigure(1, weight=1)
+        for title, name, keys in groups:
+            self.label(form, title, bold=True, fg=self.colors["accent"]).grid(
+                row=row, column=0, columnspan=2, sticky="w", pady=(4, 2)
+            )
+            row += 1
+            for key in keys:
+                label = {"val": "Validation Fraction", "test": "Test Fraction",
+                         "corr": "Correlation Threshold"}.get(key[-1], key[-1].replace("_", " ").title())
+                self.label(form, label, size=10).grid(row=row, column=0, sticky="w")
+                entry = ttk.Entry(form)
+                entry.grid(row=row, column=1, sticky="ew", pady=1)
+                entry.bind("<KeyRelease>", lambda _: message.config(text="Changes not applied."))
+                fields.append((name, key, entry))
+                row += 1
+
+        def fill(values):
+            for name, key, entry in fields:
+                value = values[name]
                 for part in key:
                     value = value[part]
-                row, col = divmod(i, 2)
-                cell = tk.Frame(grid, bg=grid["bg"])
-                cell.grid(row=row, column=col, sticky="ew", padx=2)
-                grid.columnconfigure(col, weight=1)
-                name = {"val": "Validation", "corr": "Correlation"}.get(key[-1], key[-1].replace("_", " ").title())
-                self.label(cell, name, size=9).pack(anchor="w")
-                entry = ttk.Entry(cell, width=17)
+                entry.delete(0, tk.END)
                 entry.insert(0, str(value))
-                entry.pack(fill=tk.X)
-                self.parameter_entries.append((path, key, value, entry))
 
-    def apply_parameters(self):
-        changes = {}
-        for path, key, original, entry in self.parameter_entries:
-            value = yaml.safe_load(entry.get())
-            if type(value) is not type(original) and not (
-                isinstance(original, float) and type(value) is int
-            ):
-                raise ValueError(f"Invalid value for {key[-1]}")
-            if value != original:
-                changes.setdefault(path, []).append((key, value))
-        for path, entries in changes.items():
-            with open(path, encoding="utf-8") as file:
-                values = yaml.safe_load(file)
-            for key, value in entries:
-                target = values
-                for part in key[:-1]:
-                    target = target[part]
-                target[key[-1]] = value
-            with open(path, "w", encoding="utf-8") as file:
-                yaml.safe_dump(values, file, sort_keys=False)
-        self.parameter_entries = [
-            (path, key, yaml.safe_load(entry.get()), entry)
-            for path, key, _, entry in self.parameter_entries
-        ]
+        def restore():
+            fill(self.defaults)
+            message.config(text="Defaults restored. Click Apply to use them.")
+
+        def apply():
+            values = copy.deepcopy(self.defaults)
+            try:
+                for name, key, entry in fields:
+                    target = values[name]
+                    for part in key[:-1]:
+                        target = target[part]
+                    original = target[key[-1]]
+                    value = yaml.safe_load(entry.get())
+                    if type(value) is not type(original) and not (
+                        type(original) is float and type(value) is int
+                    ):
+                        raise ValueError(f"Invalid value for {key[-1]}")
+                    if isinstance(original, list):
+                        if not value or any(type(v) is not type(original[0]) for v in value):
+                            raise ValueError(f"Invalid tuning grid for {key[-1]}")
+                    target[key[-1]] = value
+                config = values["config"]
+                val, test = config["split"]["val"], config["split"]["test"]
+                if not (0 < val < 1 and 0 < test < 1 and val + test < 1):
+                    raise ValueError("Validation and test fractions must be positive and sum to less than 1.")
+                if not 0 < config["threshold"]["corr"] <= 1 or not 0 <= config["seed"] < 2**32:
+                    raise ValueError("Invalid correlation threshold or seed.")
+                for key in ("model_param", "model_hyperparam"):
+                    model = values[self.config["param"][key]]
+                    for param in ("learning_rate", "max_depth", "n_estimators"):
+                        candidates = model[param] if isinstance(model[param], list) else [model[param]]
+                        if any(not 0 < v < float("inf") for v in candidates):
+                            raise ValueError(f"{param} must be positive and finite.")
+                self.parameters = values
+                message.config(text="Parameters applied.")
+            except (ValueError, yaml.YAMLError) as error:
+                messagebox.showerror("Invalid Parameters", str(error))
+                message.config(text="Parameters not applied.")
+
+        fill(self.parameters)
+        self.button(footer, "Restore Defaults", restore).pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.button(footer, "Apply", apply, color=self.colors["run"]).pack(side=tk.LEFT, fill=tk.X, expand=True)
 
     def show_results(self):
         lines = []
@@ -481,8 +512,6 @@ class GUI:
             )
         for button in (*self.resource_buttons, self.clear_button, self.history_button, self.save_button):
             button.config(state=tk.DISABLED if running else tk.NORMAL)
-        for _, _, _, entry in self.parameter_entries:
-            entry.config(state=tk.DISABLED if running else tk.NORMAL)
         enabled = not running and any(self.selected)
         self.run_button.config(
             state=tk.NORMAL if enabled else tk.DISABLED,
@@ -525,11 +554,6 @@ class GUI:
             "PostgreSQL", "Replace the configured PostgreSQL tables?"
         ):
             return
-        try:
-            self.apply_parameters()
-        except (ValueError, yaml.YAMLError, OSError) as error:
-            messagebox.showerror("Parameters", str(error))
-            return
         command = [sys.executable, "-u", os.path.join(self.SU.root, "audio_mnist.py")]
         for (_, _, flag), selected in zip(self.modes, self.selected):
             command.extend([flag, str(selected).lower()])
@@ -543,7 +567,8 @@ class GUI:
                 encoding="utf-8",
                 errors="replace",
                 cwd=self.SU.root,
-                env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+                env={**os.environ, "PYTHONIOENCODING": "utf-8",
+                     "AUDIOMNIST_PARAMETERS": json.dumps(self.parameters)},
             )
         except OSError as error:
             self.log(f"Error: {error}")
