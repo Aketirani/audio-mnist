@@ -21,6 +21,8 @@ class GUI:
             "run": "#059669",
             "exit": "#075985",
             "stop": "#DC2626",
+            "run_disabled": "#8DB5A6",
+            "stop_disabled": "#C89090",
             "fg": "white",
             "disp": "#1E293B",
         }
@@ -115,30 +117,13 @@ class GUI:
         buttons = tk.Frame(self.root, bg=self.colors["gui"])
         buttons.pack(fill=tk.X, padx=35, pady=8)
         self.run_button = self.create_button(
-            "Run",
-            self.run_pipeline,
-            self.colors["run"],
-            self.SU.set_img_path(),
-            self.config_file["image"]["run"],
-            buttons,
+            "Run", self.run_pipeline, self.colors["run"], buttons
         )
         self.stop_button = self.create_button(
-            "Stop",
-            self.stop_pipeline,
-            self.colors["stop"],
-            self.SU.set_img_path(),
-            None,
-            buttons,
+            "Stop", self.stop_pipeline, self.colors["stop"], buttons
         )
-        self.stop_button.config(state=tk.DISABLED)
-        self.create_button(
-            "Close",
-            self.exit_app,
-            self.colors["exit"],
-            self.SU.set_img_path(),
-            self.config_file["image"]["exit"],
-            buttons,
-        )
+        self.stop_button.config(state=tk.DISABLED, bg=self.colors["stop_disabled"])
+        self.create_button("Close", self.exit_app, self.colors["exit"], buttons)
 
     def show_tooltip(self, event, text) -> None:
         """Show a tooltip with the provided text."""
@@ -326,33 +311,17 @@ class GUI:
 
         history_text.config(state=tk.DISABLED)
 
-    def create_button(
-        self,
-        text: str,
-        command: callable,
-        bg: str,
-        filepath: str,
-        filename: str,
-        parent=None,
-    ) -> tk.Button:
-        """Create a button widget with an optional icon."""
+    def create_button(self, text: str, command: callable, bg: str, parent) -> tk.Button:
+        """Create a text-only action button."""
         button = tk.Button(
-            parent or self.root,
+            parent,
             text=text,
             command=command,
             bg=bg,
             fg=self.colors["fg"],
+            disabledforeground=self.colors["fg"],
             font=self.fonts["button"],
         )
-
-        if filename:
-            image_path = os.path.join(filepath, filename)
-            icon = Image.open(image_path)
-            icon = icon.resize((15, 15), Image.LANCZOS)
-            icon_image = ImageTk.PhotoImage(icon)
-            button.config(image=icon_image, compound=tk.LEFT)
-            button.image = icon_image
-
         button.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4)
         return button
 
@@ -454,8 +423,8 @@ class GUI:
             return
 
         self.output_text.insert(tk.END, self.wait_display)
-        self.run_button.config(state=tk.DISABLED)
-        self.stop_button.config(state=tk.NORMAL)
+        self.run_button.config(state=tk.DISABLED, bg=self.colors["run_disabled"])
+        self.stop_button.config(state=tk.NORMAL, bg=self.colors["stop"])
         self.stopped = False
         self.messages = queue.SimpleQueue()
         threading.Thread(target=self.read_output, daemon=True).start()
@@ -493,8 +462,8 @@ class GUI:
                     }
                 )
                 self.process = None
-                self.run_button.config(state=tk.NORMAL)
-                self.stop_button.config(state=tk.DISABLED)
+                self.run_button.config(state=tk.NORMAL, bg=self.colors["run"])
+                self.stop_button.config(state=tk.DISABLED, bg=self.colors["stop_disabled"])
                 self.output_text.see(tk.END)
                 if self.closing:
                     self.root.destroy()
@@ -507,7 +476,7 @@ class GUI:
         if self.process and self.process.poll() is None:
             self.stopped = True
             self.process.terminate()
-            self.stop_button.config(state=tk.DISABLED)
+            self.stop_button.config(state=tk.DISABLED, bg=self.colors["stop_disabled"])
 
     def exit_app(self) -> None:
         if self.process:
