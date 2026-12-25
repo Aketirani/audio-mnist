@@ -7,10 +7,10 @@ playsound==1.2.2
 PyYAML==6.0.3
 scipy==1.15.3
 seaborn==0.13.2
-xgboost==1.7.6
+xgboost==3.1.2
 pre-commit==4.0.1
 psycopg2-binary==2.9.10
-shap==0.46.0
+shap==0.47.0
 ydata-profiling==4.12.2
 scikit-learn==1.5.2
 
