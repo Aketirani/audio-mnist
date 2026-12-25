@@ -65,7 +65,7 @@ class GUI:
         width = min(800, root.winfo_screenwidth() - 40)
         height = min(820, root.winfo_screenheight() - 80)
         x = 40
-        y = (root.winfo_screenheight() - height) // 2
+        y = min((root.winfo_screenheight() - height) // 2 + 60, root.winfo_screenheight() - height - 40)
         root.geometry(f"{width}x{height}+{x}+{y}")
         root.minsize(min(680, width), min(480, height))
         root.configure(bg=self.colors["white"])
