@@ -53,12 +53,15 @@ class AudioMNIST:
             for file in audio_files:
                 dig, vp, rep = self.SU.extract_file_info(file)
                 fs, audio_data = self.DP.read_audio(file)
-                audio_data = self.DP.zero_pad(self.DP.resample_data(fs, audio_data))
+                audio_data = self.DP.resample_data(fs, audio_data)
+                voice_features = self.DP.feature_creation_voice(audio_data)
+                audio_data = self.DP.zero_pad(audio_data)
                 fft_data = self.DP.fft_data(audio_data)
                 features = self.DP.feature_creation_frequency_domain(
                     fft_data, self.DP.target_sr
                 )
                 features.update(self.DP.feature_creation_time_domain(audio_data))
+                features.update(voice_features)
                 features["speaker_id"] = int(vp)
                 features[self.config_file["target"]] = meta_data[vp][
                     self.config_file["target"]
@@ -218,6 +221,7 @@ class AudioMNIST:
         )
 
         self.MT.model.get_booster().set_attr(audio_split=self.split_signature)
+        print(f"Validation decision threshold: {self.MT.model.get_booster().attr('decision_threshold')}")
         self.MT.save_model_object(
             self.SU.set_result_path(),
             self.config_file["result"]["model_obj"],
