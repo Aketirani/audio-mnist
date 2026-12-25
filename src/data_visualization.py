@@ -38,7 +38,9 @@ class DataVisualization:
     def _save_plot(self, plot_name):
         path = os.path.join(self.plot_path, plot_name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        plt.savefig(path, dpi=150, bbox_inches="tight", facecolor="white")
+        # Limit large feature grids to a practical image size.
+        dpi = min(150, 16000 / max(plt.gcf().get_size_inches()))
+        plt.savefig(path, dpi=dpi, bbox_inches="tight", facecolor="white")
         plt.close()
 
     def plot_audio(
@@ -131,6 +133,7 @@ class DataVisualization:
         numeric_columns = df.select_dtypes(include=np.number).columns
         num_columns = len(numeric_columns)
         num_rows = (num_columns + 1) // 2
+        palette = sns.color_palette(["#2563EB", "#EA580C"], n_colors=df[target_column].nunique())
         fig, axes = plt.subplots(num_rows, 2, figsize=(15, 5 * num_rows))
         axes = axes.flatten()
         for i, col in enumerate(numeric_columns):
@@ -140,7 +143,7 @@ class DataVisualization:
                 x=col,
                 hue=target_column,
                 common_norm=False,
-                palette=["#2563EB", "#EA580C"],
+                palette=palette,
                 ax=ax,
             )
             ax.set_title(f"Distribution of {col.replace('_', ' ').title()}")
@@ -148,6 +151,7 @@ class DataVisualization:
             ax.set_ylabel("Count")
         for i in range(num_columns, num_rows * 2):
             fig.delaxes(axes[i])
+        fig.tight_layout()
         self._save_plot(plot_name)
 
     def plot_column_box(
@@ -157,6 +161,7 @@ class DataVisualization:
         numeric_columns = df.select_dtypes(include=np.number).columns
         num_columns = len(numeric_columns)
         num_rows = (num_columns + 1) // 2
+        palette = sns.color_palette(["#2563EB", "#EA580C"], n_colors=df[target_column].nunique())
         fig, axes = plt.subplots(num_rows, 2, figsize=(15, 5 * num_rows))
         axes = axes.flatten()
         for i, col in enumerate(numeric_columns):
@@ -166,7 +171,7 @@ class DataVisualization:
                 x=target_column,
                 y=col,
                 hue=target_column,
-                palette=["#2563EB", "#EA580C"],
+                palette=palette,
                 legend=False,
                 ax=ax,
             )
@@ -175,6 +180,7 @@ class DataVisualization:
             ax.set_ylabel(col.replace("_", " ").title())
         for i in range(num_columns, num_rows * 2):
             fig.delaxes(axes[i])
+        fig.tight_layout()
         self._save_plot(plot_name)
 
     def plot_feature_importance(
