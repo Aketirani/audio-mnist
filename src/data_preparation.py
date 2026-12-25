@@ -103,6 +103,31 @@ class DataPreparation:
         )
         return features
 
+    def feature_creation_voice(self, audio_data: np.ndarray) -> dict:
+        """Extract pitch and spectral envelope features from unpadded speech."""
+        audio = np.asarray(audio_data, dtype=np.float32)
+        audio, _ = librosa.effects.trim(audio, top_db=30)
+        if len(audio) < 512:
+            audio = librosa.util.fix_length(audio, size=512)
+        peak = np.max(np.abs(audio))
+        audio = audio / peak if peak else audio
+        options = dict(sr=self.target_sr, n_fft=512, hop_length=128)
+        pitch = librosa.yin(audio, fmin=65, fmax=400, sr=self.target_sr,
+                            frame_length=512, hop_length=128)
+        rms = librosa.feature.rms(y=audio, frame_length=512, hop_length=128)[0]
+        voiced = pitch[rms > max(0.01, 0.1 * rms.max())]
+        features = {
+            "pitch_median": float(np.median(voiced)) if voiced.size else 0.0,
+            "pitch_std": float(np.std(voiced)) if voiced.size else 0.0,
+            "spectral_bandwidth": float(librosa.feature.spectral_bandwidth(y=audio, **options).mean()),
+            "spectral_rolloff": float(librosa.feature.spectral_rolloff(y=audio, **options).mean()),
+        }
+        mfcc = librosa.feature.mfcc(y=audio, n_mfcc=13, n_mels=40, **options)
+        for i, coefficient in enumerate(mfcc, 1):
+            features[f"mfcc_{i}_mean"] = float(coefficient.mean())
+            features[f"mfcc_{i}_std"] = float(coefficient.std())
+        return features
+
     @staticmethod
     def normalize_features(features: dict) -> dict:
         """Normalize the features by min-max normalization."""
