@@ -4,13 +4,13 @@ skinparam shadowing false
 skinparam activityBackgroundColor #E0F2FE
 skinparam activityBorderColor #0284C7
 start
-#FEF3C7:Launch Application\n gui.py / audio_mnist.sh;
+#FEF3C7:Launch Application\n run.py / audio_mnist.sh;
 #E0F2FE:Select Execution Modes & Run;
-partition "audio_mnist.py" {
+partition "src/audio_mnist.py" {
   #ECFDF5:Data Preparation;
   #ECFDF5:Feature Engineering;
-  #ECFDF5:Data Splitting;
-  #ECFDF5:Model Tuning;
+  #ECFDF5:Speaker-Level Data Splitting;
+  #ECFDF5:Group Cross-Validation and Model Tuning;
   #ECFDF5:Model Training;
   #ECFDF5:Model Prediction;
   #ECFDF5:Save to PostgreSQL (Optional);

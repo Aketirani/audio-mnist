@@ -47,13 +47,13 @@ class Setup:
         return self._path("assets")
 
     def set_param_path(self) -> str:
-        return self._path("parameters")
+        return self._path("config")
 
     def set_plot_path(self) -> str:
         return self._path("plots")
 
     def set_html_path(self) -> str:
-        return self._path("html")
+        return self._path("results")
 
     def set_result_path(self) -> str:
         return self._path("results")
@@ -62,7 +62,7 @@ class Setup:
         return self._path("tests")
 
     def set_txt_path(self) -> str:
-        return self._path("text")
+        return self._path("docs")
 
     def set_model_path(self) -> str:
         return self.set_param_path()

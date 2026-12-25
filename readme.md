@@ -47,10 +47,10 @@ python -m pip install -r requirements.txt
 
 ## 🚀 Execution
 
-Run [gui.py](gui.py) to launch the GUI.
+Run [run.py](run.py) to launch the GUI.
 
 ```bash
-python gui.py
+python run.py
 ```
 
 ### Execution Modes
@@ -72,11 +72,11 @@ Select the desired modes and click **Run** to start or **Stop** to cancel. Exist
 | Resource | Description |
 | --- | --- |
 | Data | View dataset descriptions |
-| Parameters | View model and execution parameters |
+| Parameters | View and modify parameters |
 | Results | View experiment results |
 | Plots | View generated plots |
 
-For command-line execution, run `python audio_mnist.py --help` to view the available options.
+For command-line execution, run `python -m src.audio_mnist --help` to view the available options.
 
 ## 📂 Structure
 
@@ -84,22 +84,19 @@ For command-line execution, run `python audio_mnist.py --help` to view the avail
 audio-mnist/
 ├── assets/                  # Images, icons, diagrams and flowchart source
 ├── audio/                   # Audio recordings and speaker metadata
-├── config/                  # Configuration
+├── config/                  # Configuration and model parameters
 ├── data/                    # Prepared, engineered and predicted datasets
-├── html/                    # Data profiling report
-├── logs/                    # Execution logs
-├── parameters/              # Model parameters
+├── logs/                    # Execution logs (generated at runtime)
 ├── plots/                   # Generated plots
 ├── results/                 # Model and experiment results
 ├── src/                     # Python source code
 ├── tests/                   # Unit tests
-├── text/                    # GUI documentation
+├── docs/                    # Methodology and GUI documentation
 ├── .gitattributes           # Git file attributes
 ├── .gitignore               # Git ignore rules
 ├── .pre-commit-config.yaml   # Formatting and test hooks
-├── audio_mnist.py           # AudioMNIST pipeline
 ├── audio_mnist.sh           # Shell launcher with logging
-├── gui.py                   # Graphical user interface
+├── run.py                   # Main Python launcher
 ├── readme.md                # Project documentation
 └── requirements.txt         # Python dependencies
 ```
@@ -116,9 +113,11 @@ audio-mnist/
 | `data/data_engineered.csv` | Selected features |
 | `data/data_predicted.csv` | Model predictions |
 
-See the [profiling report](html/profiling_report.html) for descriptive statistics and feature distributions.
+See the [profiling report](results/profiling_report.html) for descriptive statistics and feature distributions.
 
 ## 🧠 Methodology
+
+See [Mathematical Formulation](docs/methodology.md) for feature extraction, speaker-level evaluation and XGBoost training.
 
 ### Feature Extraction
 

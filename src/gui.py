@@ -575,7 +575,7 @@ class GUI:
             "PostgreSQL", "Replace the configured PostgreSQL tables?"
         ):
             return
-        command = [sys.executable, "-u", os.path.join(self.SU.root, "audio_mnist.py")]
+        command = [sys.executable, "-u", "-m", "src.audio_mnist"]
         for (_, _, flag), selected in zip(self.modes, self.selected):
             command.extend([flag, str(selected).lower()])
         self.clear_log()

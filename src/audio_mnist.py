@@ -135,6 +135,20 @@ class AudioMNIST:
                 self.SU.set_data_path(), self.config_file["data"]["engineered"]
             )
         )
+        raw = pd.read_csv(os.path.join(self.SU.set_data_path(), self.config_file["data"]["prepared"]))
+        target = self.config_file["target"]
+        raw = self.FE.categorize_column_values(raw, target)
+        train, _, _ = self._split(raw)
+        excluded = [target, "speaker_id"]
+        selected = self.FE.remove_constant_columns(train, excluded)
+        selected = self.FE.remove_correlated_columns(selected, self.config_file["threshold"]["corr"], excluded)
+        expected = raw[selected.columns]
+        if not df.equals(expected):
+            # CSV round trips can introduce tiny floating-point differences.
+            try:
+                pd.testing.assert_frame_equal(df, expected, check_exact=False)
+            except AssertionError as error:
+                raise ValueError("Feature selection is stale. Run Feature Engineering first.") from error
         self.train_df, self.val_df, self.test_df = self._split(df)
         self.split_signature = hashlib.sha256(
             pd.util.hash_pandas_object(df, index=True).values.tobytes()
@@ -289,7 +303,7 @@ class AudioMNIST:
             self.PM.write_csv_to_table(path, table)
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "-c",
@@ -384,3 +398,7 @@ if __name__ == "__main__":
 
     if args.save_sql == "true":
         AM.SavePostgres()
+
+
+if __name__ == "__main__":
+    main()
