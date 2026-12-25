@@ -1,4 +1,6 @@
 import unittest
+import io
+from contextlib import redirect_stdout
 
 import numpy as np
 
@@ -22,5 +24,9 @@ class TestModelPrediction(unittest.TestCase):
         self.y_pred = np.array([0, 1, 0])
 
     def test_evaluate_predictions(self):
-        accuracy = self.model_predict.evaluate_predictions(self.y_test, self.y_pred)
-        self.assertIsInstance(accuracy, float)
+        with redirect_stdout(io.StringIO()) as output:
+            accuracy = self.model_predict.evaluate_predictions(self.y_test, self.y_pred)
+        self.assertAlmostEqual(accuracy, 2 / 3)
+        self.assertIn("Balanced Accuracy: 75.00%", output.getvalue())
+        self.assertIn("Female", output.getvalue())
+        self.assertIn("Male", output.getvalue())
