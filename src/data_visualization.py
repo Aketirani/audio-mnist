@@ -189,8 +189,11 @@ class DataVisualization:
         """Plots the Shapley summary and saves it."""
         import shap
 
-        explainer = shap.TreeExplainer(xgb_model)
-        shap_values = explainer.shap_values(test_X)
+        # Native TreeSHAP avoids version-dependent model parsing in SHAP.
+        contributions = xgb_model.get_booster().predict(
+            xgb.DMatrix(test_X), pred_contribs=True
+        )
+        shap_values = contributions[:, :-1]
         shap.summary_plot(
             shap_values,
             test_X,
