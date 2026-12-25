@@ -1,0 +1,55 @@
+import tempfile
+import unittest
+
+import numpy as np
+import pandas as pd
+
+from src.data_splitting import DataSplitting
+from src.model_training import FeatureSelector, ModelTraining
+from src.model_prediction import ModelPrediction
+
+
+class TestPipeline(unittest.TestCase):
+    """Exercise the learning pipeline without the audio dataset."""
+
+    def test_pipeline(self):
+        rng = np.random.default_rng(42)
+        speakers = np.repeat(np.arange(60), 4)
+        labels = (speakers % 2).astype(int)
+        df = pd.DataFrame({
+            "speaker_id": speakers,
+            "gender": labels,
+            "signal": labels + rng.normal(0, 0.05, len(labels)),
+            "noise": rng.normal(size=len(labels)),
+            "constant": 1,
+        })
+        ds = DataSplitting()
+        train, val, test = ds.split(df, "gender", 0.1, 0.1)
+        X, y, Xv, yv, Xt, yt = ds.prepare_data(train, val, test, "gender")
+        mt = ModelTraining()
+        mt.set_params_fit({"n_jobs": 1, "random_state": 42})
+        mt.set_params_grid({"n_estimators": [3, 5], "max_depth": [2]})
+        mt.grid_search(X, y, Xv, yv, groups=train.speaker_id)
+        for fit, holdout in mt.grid.cv.split(X, y, train.speaker_id):
+            self.assertFalse(set(train.speaker_id.iloc[fit]) & set(train.speaker_id.iloc[holdout]))
+        selector = FeatureSelector().fit(X)
+        self.assertNotIn("constant", selector.columns_)
+        X, Xv, Xt = map(selector.transform, (X, Xv, Xt))
+        mt.set_params_fit(mt.grid.best_params_)
+        mt.fit(X, y, Xv, yv)
+        mt.model.get_booster().set_attr(audio_split="synthetic")
+        with tempfile.TemporaryDirectory() as folder:
+            mt.save_model_object(folder, "model.json")
+            model = ModelPrediction.load_model(folder, "model.json")
+            self.assertEqual(model.get_booster().attr("audio_split"), "synthetic")
+            predictions = ModelPrediction.predict(model, Xt)
+            self.assertEqual(len(predictions), len(yt))
+            self.assertTrue(set(predictions).issubset({0, 1}))
+            self.assertGreaterEqual(ModelPrediction.evaluate_predictions(yt, predictions), 0.9)
+
+    def test_feature_selection_ignores_holdout(self):
+        train = pd.DataFrame({"a": [0, 1, 2, 3], "b": [0, 1, 2, 3], "c": [0, 0, 1, 0]})
+        holdout = pd.DataFrame({"a": [0, 1], "b": [1, 0], "c": [1, 1]})
+        selector = FeatureSelector().fit(train)
+        self.assertEqual(selector.columns_, ["a", "c"])
+        self.assertEqual(selector.transform(holdout).columns.tolist(), ["a", "c"])
