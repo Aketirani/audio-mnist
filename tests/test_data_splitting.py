@@ -66,6 +66,27 @@ class TestDataSplitting(unittest.TestCase):
             combined_df["label"].value_counts(normalize=True).values.tolist(),
         )
 
+    def test_speaker_disjoint_split(self):
+        df = pd.DataFrame(
+            {
+                "speaker_id": [i for i in range(60) for _ in range(3)],
+                "label": [int(i >= 12) for i in range(60) for _ in range(3)],
+                "feature": range(180),
+            }
+        )
+        train, val, test = self.data_split.split(df, "label", 0.1, 0.1)
+        self.assertEqual([len(part) for part in (train, val, test)], [144, 18, 18])
+        groups = [set(part.speaker_id) for part in (train, val, test)]
+        self.assertFalse(
+            groups[0] & groups[1] or groups[0] & groups[2] or groups[1] & groups[2]
+        )
+        X_train, *_ = self.data_split.prepare_data(train, val, test, "label")
+        self.assertNotIn("speaker_id", X_train.columns)
+        self.assertEqual(
+            self.data_split.split(df, "label", 0.1, 0.1)[2].index.tolist(),
+            test.index.tolist(),
+        )
+
     def test_prepare_data(self):
         X_train, y_train, X_val, y_val, X_test, y_test = self.data_split.prepare_data(
             self.train_df, self.val_df, self.test_df, self.target_column

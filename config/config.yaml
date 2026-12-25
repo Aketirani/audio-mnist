@@ -1,4 +1,4 @@
-project: "C:/GitProjects/audio-mnist"
+project: "."
 meta: "audioMNIST_meta.txt"
 data:
   prepared: "data_prepared.csv"
@@ -40,3 +40,5 @@ threshold:
 target: "gender"
 labels: ["Female", "Male"]
 predicted: predicted
+
+seed: 42

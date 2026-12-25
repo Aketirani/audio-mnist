@@ -1,7 +1,9 @@
 import datetime
 import os
+import queue
 import subprocess
 import sys
+import threading
 import tkinter as tk
 from tkinter import Label, Menu, Toplevel, filedialog, messagebox
 
@@ -12,39 +14,36 @@ from src.setup import Setup
 
 class GUI:
     def __init__(self, root: tk.Tk):
-        """
-        Initialize the GUI application
-
-        :param root: tk.Tk, root Tkinter window
-        """
+        """Initialize the GUI application."""
         self.colors = {
-            "gui": "light grey",
-            "title": "navy blue",
-            "run": "green",
-            "exit": "red",
+            "gui": "#F8FAFC",
+            "title": "#075985",
+            "run": "#059669",
+            "exit": "#075985",
+            "stop": "#DC2626",
             "fg": "white",
-            "disp": "black",
+            "disp": "#1E293B",
         }
 
         self.fonts = {
             "title": ("Helvetica", 12, "bold"),
-            "checkbox": ("Helvetica", 10, "bold", "underline"),
+            "checkbox": ("Helvetica", 10),
             "button": ("Helvetica", 10, "bold"),
         }
 
-        self.title = "UTILIZING XGBOOST IN VOICE GENDER CLASSIFICATION"
-        self.initial_text = "PLEASE SELECT THE BOXES, AND CLICK RUN... ✔️"
-        self.nothing_text = "NO BOXES WERE SELECTED, PLEASE TRY AGAIN... ⚠️"
-        self.wait_display = "PROCESSING, PLEASE WAIT... ⏳"
+        self.title = "Gender Recognition By Voice Analysis"
+        self.initial_text = "Select execution modes and click Run."
+        self.nothing_text = "Select at least one execution mode."
+        self.wait_display = "Running application...\n"
 
         self.checkbox_labels = [
-            "DATA PREPARATION",
-            "FEATURE ENGINEERING",
-            "DATA SPLITTING",
-            "MODEL TUNING",
-            "MODEL TRAINING",
-            "MODEL PREDICTION",
-            "SAVE TO POSTGRESQL",
+            "Data Preparation",
+            "Feature Engineering",
+            "Data Splitting",
+            "Model Tuning",
+            "Model Training",
+            "Model Prediction",
+            "Save to PostgreSQL",
         ]
 
         self.tooltip_texts = [
@@ -61,17 +60,17 @@ class GUI:
         self.config_file = self.SU.read_config()
         self.root = root
         root.title("AudioMNIST")
-        root.geometry(f"500x750+10+10")
+        root.geometry("550x750")
+        root.protocol("WM_DELETE_WINDOW", self.exit_app)
         root.configure(bg=self.colors["gui"])
         self.create_menu_bar()
         self.create_widgets()
-        self.redirect_output()
         self.history_log = []
+        self.process = None
+        self.closing = False
 
     def create_menu_bar(self) -> None:
-        """
-        Create a menu bar
-        """
+        """Create a menu bar."""
         menubar = Menu(self.root)
         self.root.config(menu=menubar)
 
@@ -103,9 +102,7 @@ class GUI:
         )
 
     def create_widgets(self) -> None:
-        """
-        Create various widgets for the GUI
-        """
+        """Create various widgets for the GUI."""
         self.create_label("", pady=0)
         self.create_label(self.title, fg=self.colors["title"], font=self.fonts["title"])
         self.create_label("", pady=0)
@@ -115,35 +112,41 @@ class GUI:
         self.create_label("", pady=0)
         self.output_text = self.create_output_text()
         self.create_label("", pady=0)
-        self.create_button(
-            "RUN",
+        buttons = tk.Frame(self.root, bg=self.colors["gui"])
+        buttons.pack(fill=tk.X, padx=35, pady=8)
+        self.run_button = self.create_button(
+            "Run",
             self.run_pipeline,
             self.colors["run"],
             self.SU.set_img_path(),
             self.config_file["image"]["run"],
+            buttons,
         )
-        self.create_label("", pady=0)
+        self.stop_button = self.create_button(
+            "Stop",
+            self.stop_pipeline,
+            self.colors["stop"],
+            self.SU.set_img_path(),
+            None,
+            buttons,
+        )
+        self.stop_button.config(state=tk.DISABLED)
         self.create_button(
-            "EXIT",
+            "Close",
             self.exit_app,
             self.colors["exit"],
             self.SU.set_img_path(),
             self.config_file["image"]["exit"],
+            buttons,
         )
 
     def show_tooltip(self, event, text) -> None:
-        """
-        Show a tooltip with the provided text
-
-        :param event: The click event that triggered the tooltip
-        :param text: The text to display in the tooltip
-        """
+        """Show a tooltip with the provided text."""
         tooltip = Toplevel(self.root)
         tooltip.wm_overrideredirect(True)
 
-        x, y, _, _ = event.widget.bbox("insert")
-        x += event.widget.winfo_rootx() + 25
-        y += event.widget.winfo_rooty()
+        x = event.widget.winfo_rootx() + 25
+        y = event.widget.winfo_rooty()
         tooltip.wm_geometry(f"+{x}+{y}")
 
         label = tk.Label(
@@ -151,15 +154,11 @@ class GUI:
         )
         label.pack()
 
-        self.root.bind("<Button-1>", lambda e, tooltip=tooltip: tooltip.destroy())
+        tooltip.after(2500, tooltip.destroy)
+        tooltip.bind("<Button-1>", lambda event: tooltip.destroy())
 
     def show_help_boxes(self, filename: str, title: str) -> None:
-        """
-        Display a help box in a separate window based on the provided filename and title
-
-        :param filename: str, filename of the text file
-        :param title: str, title for the window
-        """
+        """Display a help box in a separate window based on the provided filename and title."""
         help_window = Toplevel(self.root)
         help_window.title(title)
         help_window.geometry("500x500")
@@ -202,20 +201,13 @@ class GUI:
         help_text.tag_configure("section_content", font=("Helvetica", 12))
 
     def create_label(self, text: str, **kwargs: any) -> None:
-        """
-        Create a label widget
-
-        :param text: str, the label text
-        :param kwargs: additional keyword arguments for label creation
-        """
+        """Create a label widget."""
         kwargs["bg"] = self.colors["gui"]
         label = Label(self.root, text=text, **kwargs)
         label.pack()
 
     def create_image_label(self) -> None:
-        """
-        Create a label widget to display a resized image
-        """
+        """Create a label widget to display a resized image."""
         image_path = os.path.join(
             self.SU.set_img_path(), self.config_file["image"]["logo"]
         )
@@ -227,9 +219,7 @@ class GUI:
         image_label.pack()
 
     def create_checkboxes(self) -> None:
-        """
-        Create checkbox widgets for various pipeline steps with corresponding tooltips
-        """
+        """Create checkbox widgets for various pipeline steps with corresponding tooltips."""
         checkboxes_frame = tk.Frame(self.root, bg=self.colors["gui"])
         checkboxes_frame.pack()
 
@@ -265,14 +255,7 @@ class GUI:
             )
 
     def create_output_text(self, **kwargs: any) -> tk.Text:
-        """
-        Create a text widget for displaying output
-
-        :param width: int, the width of the text widget
-        :param height: int, the height of the text widget
-        :param kwargs: additional keyword arguments for text widget creation
-        :return: tk.Text, the text widget
-        """
+        """Create a text widget for displaying output."""
         output_frame = tk.Frame(self.root)
         output_frame.pack()
 
@@ -300,9 +283,7 @@ class GUI:
         return output_text
 
     def save_output(self) -> None:
-        """
-        Save the content of the output text widget to a file with a timestamp in the filename
-        """
+        """Save the content of the output text widget to a file with a timestamp in the filename."""
         output_text = self.output_text.get("1.0", "end-1c")
         current_datetime = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
         suggested_filename = f"run_{current_datetime}.txt"
@@ -318,9 +299,7 @@ class GUI:
                 file.write(output_text)
 
     def show_history(self) -> None:
-        """
-        Display the history of runs in a separate window
-        """
+        """Display the history of runs in a separate window."""
         history_window = Toplevel(self.root)
         history_window.title("History")
         history_window.geometry("500x500")
@@ -347,26 +326,18 @@ class GUI:
 
         history_text.config(state=tk.DISABLED)
 
-    def redirect_output(self) -> None:
-        """
-        Redirect stdout to the Text widget for displaying output
-        """
-        sys.stdout = self.output_text
-
     def create_button(
-        self, text: str, command: callable, bg: str, filepath: str, filename: str
-    ) -> None:
-        """
-        Create a button widget with an optional icon
-
-        :param text: str, the button text
-        :param command: callable, the function to be called when the button is clicked
-        :param bg: str, background color
-        :param filepath: str, the path to the directory containing the image
-        :param filename: str, the filename of the image
-        """
+        self,
+        text: str,
+        command: callable,
+        bg: str,
+        filepath: str,
+        filename: str,
+        parent=None,
+    ) -> tk.Button:
+        """Create a button widget with an optional icon."""
         button = tk.Button(
-            self.root,
+            parent or self.root,
             text=text,
             command=command,
             bg=bg,
@@ -374,29 +345,24 @@ class GUI:
             font=self.fonts["button"],
         )
 
-        image_path = os.path.join(filepath, filename)
-        if image_path:
+        if filename:
+            image_path = os.path.join(filepath, filename)
             icon = Image.open(image_path)
             icon = icon.resize((15, 15), Image.LANCZOS)
             icon_image = ImageTk.PhotoImage(icon)
             button.config(image=icon_image, compound=tk.LEFT)
             button.image = icon_image
 
-        button.pack()
-
-    def edit_simulation_data(self) -> None:
-        """
-        Edit the new data row for simulation
-        """
-        sim_path = os.path.join(self.SU.set_sim_path(), "data.yaml")
-        subprocess.Popen(["notepad.exe", sim_path])
+        button.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4)
+        return button
 
     def show_plots(self) -> None:
-        """
-        Display plots from the 'plot' folder one by one
-        """
+        """Display plots from the 'plot' folder one by one."""
+        if hasattr(self, "plot_window") and self.plot_window.winfo_exists():
+            self.plot_window.lift()
+            return
         filepath = self.SU.set_plot_path()
-        files = [f for f in os.listdir(filepath) if f.endswith(".png")]
+        files = sorted(f for f in os.listdir(filepath) if f.endswith(".png"))
 
         if not files:
             messagebox.showinfo("No Plots", "No plot files found in the 'plot' folder.")
@@ -406,7 +372,7 @@ class GUI:
         self.plot_window.title("Plots")
         self.plot_window.geometry("550x550")
 
-        self.plot_images = [Image.open(os.path.join(filepath, file)) for file in files]
+        self.plot_images = [os.path.join(filepath, file) for file in files]
         self.current_plot_index = 0
 
         self.plot_index_label = tk.Label(
@@ -429,16 +395,13 @@ class GUI:
         self.right_arrow_button.pack(side=tk.RIGHT, anchor="s")
 
     def display_current_plot(self) -> None:
-        """
-        Display the current plot in the plot viewer
-        """
+        """Display the current plot in the plot viewer."""
         if 0 <= self.current_plot_index < len(self.plot_images):
-            image = self.plot_images[self.current_plot_index]
-            new_size = (500, 500)
-            image = image.resize(new_size, Image.LANCZOS)
-            photo = ImageTk.PhotoImage(image)
+            with Image.open(self.plot_images[self.current_plot_index]) as image:
+                image.thumbnail((500, 500), Image.LANCZOS)
+                photo = ImageTk.PhotoImage(image)
 
-            if hasattr(self, "plot_label"):
+            if hasattr(self, "plot_label") and self.plot_label.winfo_exists():
                 self.plot_label.destroy()
 
             self.plot_label = tk.Label(self.plot_window, image=photo)
@@ -449,109 +412,115 @@ class GUI:
             )
 
     def show_previous_plot(self, event=None) -> None:
-        """
-        Show the previous plot when the left arrow key is pressed or the left arrow button is clicked
-        """
+        """Show the previous plot when the left arrow key is pressed or the left arrow button is clicked."""
         self.current_plot_index -= 1
         if self.current_plot_index < 0:
             self.current_plot_index = len(self.plot_images) - 1
         self.display_current_plot()
 
     def show_next_plot(self, event=None) -> None:
-        """
-        Show the next plot when the right arrow key is pressed or the right arrow button is clicked
-        """
+        """Show the next plot when the right arrow key is pressed or the right arrow button is clicked."""
         self.current_plot_index += 1
         if self.current_plot_index >= len(self.plot_images):
             self.current_plot_index = 0
         self.display_current_plot()
 
     def run_pipeline(self) -> None:
-        """
-        Run the machine learning pipeline
-        """
-        if not any(var.get() for var in self.checkbox_vars):
-            self.output_text.delete(1.0, tk.END)
+        """Start the pipeline without blocking the GUI."""
+        self.selected = [var.get() for var in self.checkbox_vars]
+        self.output_text.delete("1.0", tk.END)
+        if not any(self.selected):
             self.output_text.insert(tk.END, self.nothing_text)
             return
-
-        self.output_text.delete(1.0, tk.END)
-        self.output_text.insert(tk.END, self.wait_display)
-        self.output_text.update()
-
-        data_prep = "true" if self.checkbox_vars[0].get() else "false"
-        feat_eng = "true" if self.checkbox_vars[1].get() else "false"
-        data_split = "true" if self.checkbox_vars[2].get() else "false"
-        model_tune = "true" if self.checkbox_vars[3].get() else "false"
-        model_train = "true" if self.checkbox_vars[4].get() else "false"
-        model_pred = "true" if self.checkbox_vars[5].get() else "false"
-        data_sql = "true" if self.checkbox_vars[6].get() else "false"
-
-        command = [
-            "python",
-            os.path.join(self.config_file["project"], "audio_mnist.py"),
-            "-d",
-            data_prep,
-            "-f",
-            feat_eng,
-            "-s",
-            data_split,
-            "-u",
-            model_tune,
-            "-t",
-            model_train,
-            "-p",
-            model_pred,
-            "-q",
-            data_sql,
-        ]
+        command = [sys.executable, "-u", os.path.join(self.SU.root, "audio_mnist.py")]
+        for flag, selected in zip(
+            ("-d", "-f", "-s", "-u", "-t", "-p", "-q"), self.selected
+        ):
+            command.extend([flag, str(selected).lower()])
 
         try:
-            completed_process = subprocess.run(
+            self.process = subprocess.Popen(
                 command,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
-                universal_newlines=True,
-                check=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                cwd=self.SU.root,
+                env={**os.environ, "PYTHONIOENCODING": "utf-8"},
             )
+        except OSError as error:
+            self.output_text.insert(tk.END, f"Error: {error}")
+            return
 
-            run_details = {
-                "datetime": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                "checkboxes": [
-                    self.checkbox_vars[i].get() for i in range(len(self.checkbox_vars))
-                ],
-                "output": completed_process.stdout,
-            }
+        self.output_text.insert(tk.END, self.wait_display)
+        self.run_button.config(state=tk.DISABLED)
+        self.stop_button.config(state=tk.NORMAL)
+        self.stopped = False
+        self.messages = queue.SimpleQueue()
+        threading.Thread(target=self.read_output, daemon=True).start()
+        self.root.after(100, self.poll_output)
 
-            self.history_log.append(run_details)
-            self.output_text.delete(1.0, tk.END)
-            for line in completed_process.stdout.split("\n"):
-                if "warnings.warn(" not in line:
-                    self.output_text.insert(tk.END, line + "\n")
+    def read_output(self):
+        """Read process output off the Tkinter event thread."""
+        with self.process.stdout as stream:
+            for line in stream:
+                self.messages.put(line)
+        self.messages.put(None)
 
-            self.output_text.see(tk.END)
-        except subprocess.CalledProcessError as e:
-            self.output_text.insert(tk.END, f"Error: {e}\n")
-            self.output_text.insert(tk.END, f"Command: {e.cmd}\n")
-            self.output_text.insert(tk.END, f"Exit Code: {e.returncode}\n")
-            self.output_text.insert(tk.END, f"Stdout: {e.stdout}\n")
-            self.output_text.insert(tk.END, f"Stderr: {e.stderr}\n")
-            self.output_text.see(tk.END)
-            messagebox.showerror(
-                "Error", "An error occurred while running the pipeline"
-            )
+    def poll_output(self):
+        """Display queued output and restore controls when the process exits."""
+        while not self.messages.empty():
+            line = self.messages.get()
+            if line is None:
+                code = self.process.poll()
+                if code is None:
+                    self.messages.put(None)
+                    break
+                status = (
+                    "Stopped"
+                    if self.stopped
+                    else "Completed" if code == 0 else f"Failed (exit code {code})"
+                )
+                self.output_text.insert(tk.END, f"\n{status}.\n")
+                self.history_log.append(
+                    {
+                        "datetime": datetime.datetime.now().strftime(
+                            "%Y-%m-%d %H:%M:%S"
+                        ),
+                        "checkboxes": self.selected,
+                        "output": self.output_text.get("1.0", "end-1c"),
+                    }
+                )
+                self.process = None
+                self.run_button.config(state=tk.NORMAL)
+                self.stop_button.config(state=tk.DISABLED)
+                self.output_text.see(tk.END)
+                if self.closing:
+                    self.root.destroy()
+                return
+            self.output_text.insert(tk.END, line)
+        self.output_text.see(tk.END)
+        self.root.after(100, self.poll_output)
+
+    def stop_pipeline(self):
+        if self.process and self.process.poll() is None:
+            self.stopped = True
+            self.process.terminate()
+            self.stop_button.config(state=tk.DISABLED)
 
     def exit_app(self) -> None:
-        """
-        Exit the application and restore the original stdout
-        """
-        sys.stdout = sys.__stdout__
-        self.root.destroy()
+        if self.process:
+            if messagebox.askyesno("Close", "Stop the current run and close?"):
+                self.closing = True
+                self.stop_pipeline()
+        else:
+            self.root.destroy()
 
 
 def main():
     root = tk.Tk()
-    app = GUI(root)
+    GUI(root)
     root.mainloop()
 
 
