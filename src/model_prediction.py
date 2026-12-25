@@ -1,9 +1,9 @@
 import os
 
-import joblib
 import numpy as np
 import pandas as pd
-from sklearn.metrics import accuracy_score
+from sklearn.metrics import accuracy_score, balanced_accuracy_score, classification_report
+from xgboost import XGBClassifier
 
 
 class ModelPrediction:
@@ -12,7 +12,9 @@ class ModelPrediction:
     @staticmethod
     def load_model(filepath: str, filename: str) -> object:
         """Load a pre-trained model object from a file."""
-        return joblib.load(os.path.join(filepath, filename))
+        model = XGBClassifier()
+        model.load_model(os.path.join(filepath, filename))
+        return model
 
     @staticmethod
     def predict(model_object: object, X_test: pd.DataFrame) -> pd.Series:
@@ -26,4 +28,6 @@ class ModelPrediction:
         predictions = [round(value) for value in y_pred]
         accuracy = accuracy_score(y_test, predictions)
         print("Model Accuracy: %.2f%%" % (accuracy * 100))
+        print("Balanced Accuracy: %.2f%%" % (balanced_accuracy_score(y_test, predictions) * 100))
+        print(classification_report(y_test, predictions, labels=[0, 1], target_names=["Female", "Male"], zero_division=0))
         return accuracy
