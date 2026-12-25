@@ -1,8 +1,8 @@
 import copy
-import ctypes
 import csv
-import json
+import ctypes
 import datetime
+import json
 import os
 import queue
 import subprocess
@@ -222,11 +222,13 @@ class GUI:
         self.elapsed = self.label(heading, "Elapsed: 00:00:00", fg=self.colors["muted"])
         self.elapsed.pack(side=tk.RIGHT, padx=8)
         self.output_text = self.text_area(
-            log, "Select execution modes and click Run.", height=3, scrollbar=False
+            log, "Select execution modes and click Run.", height=3, scrollbar=True
         )
 
-        status = tk.Frame(self.main, bg=self.colors["white"])
-        status.pack(side=tk.BOTTOM, fill=tk.X, pady=(2, 5))
+        footer = tk.Frame(self.main, bg=self.colors["white"])
+        footer.pack(side=tk.BOTTOM, fill=tk.X)
+        status = tk.Frame(footer, bg=self.colors["white"])
+        status.pack(fill=tk.X, pady=(2, 5))
         self.status = self.label(status, "● Ready", bold=True, fg=self.colors["run"])
         self.status.pack(side=tk.LEFT)
         self.stage_label = self.label(
@@ -234,12 +236,12 @@ class GUI:
         )
         self.stage_label.pack(side=tk.RIGHT)
         self.progress = ttk.Progressbar(
-            self.main, style="Audio.Horizontal.TProgressbar", maximum=1, value=0
+            footer, style="Audio.Horizontal.TProgressbar", maximum=1, value=0
         )
-        self.progress.pack(side=tk.BOTTOM, fill=tk.X, pady=(0, 5))
+        self.progress.pack(fill=tk.X, pady=(0, 5))
 
-        actions = tk.Frame(self.main, bg=self.colors["white"])
-        actions.pack(side=tk.BOTTOM, fill=tk.X)
+        actions = tk.Frame(footer, bg=self.colors["white"])
+        actions.pack( fill=tk.X)
         self.run_button = self.button(
             actions, "Run", self.run_pipeline, color=self.colors["run"]
         )
@@ -324,7 +326,7 @@ class GUI:
         description = (
             "Audio — 30,000 recordings from 60 speakers.\n"
             "Prepared — acoustic features extracted from WAV files.\n"
-            "Engineered — selected features used for modelling.\n"
+            "Engineered — selected features used for modeling.\n"
             "Predicted — test recordings and predicted classes.\n\n"
         )
         self.show_text("Data", description + self.read_text("cols"))
