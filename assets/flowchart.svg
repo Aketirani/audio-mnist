@@ -16,7 +16,7 @@
   <rect x="49" y="98" width="552" height="96" rx="12" fill="#F1F5F9" stroke="#94A3B8"/>
   <text x="325" y="123" class="heading">Graphical User Interface</text>
   <rect x="69" y="135" width="244" height="43" rx="7" fill="#E0F2FE" stroke="#0284C7"/>
-  <text x="191" y="153" font-weight="bold">Project Resources</text><text x="191" y="169" class="note">Columns · Plots · History</text>
+  <text x="191" y="153" font-weight="bold">Project Resources</text><text x="191" y="169" class="note">Data · Parameters · Results · Plots</text>
   <rect x="337" y="135" width="244" height="43" rx="7" fill="#E0F2FE" stroke="#0284C7"/>
   <text x="459" y="153" font-weight="bold">Execution Modes</text><text x="459" y="169" class="note">Select Stages &amp; Click Run</text>
   <path class="arrow" d="M459 178V210H325V229"/>

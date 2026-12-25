@@ -7,8 +7,7 @@ data:
 html:
   profile: "profiling_report.html"
 image:
-  info: "info.png"
-  logo: "logo.png"
+  logo: "classification.png"
 param:
   model_param: "model_parameters.yaml"
   model_hyperparam: "model_hyperparameters.yaml"
