@@ -406,7 +406,9 @@ class GUI:
                     raise ValueError("Invalid correlation threshold or seed.")
                 for key in ("model_param", "model_hyperparam"):
                     model = values[self.config["param"][key]]
-                    for param in ("learning_rate", "max_depth", "n_estimators"):
+                    for param in ("learning_rate", "max_depth", "n_estimators", "scale_pos_weight"):
+                        if param not in model:
+                            continue
                         candidates = model[param] if isinstance(model[param], list) else [model[param]]
                         if any(not 0 < v < float("inf") for v in candidates):
                             raise ValueError(f"{param} must be positive and finite.")
@@ -437,7 +439,7 @@ class GUI:
                     [
                         "Saved Predictions",
                         f"Recordings: {len(rows)}",
-                        f"Recorded Accuracy: {correct / len(rows):.2%}",
+                        f"Recording Accuracy: {correct / len(rows):.2%}",
                         "Split: "
                         + (
                             "speaker IDs available"
@@ -462,15 +464,16 @@ class GUI:
                 self.SU.set_result_path(), self.config["result"]["model_res"]
             )
             lines.append("\nSaved Model Metrics")
+            best = metrics.get("best_iteration")
             for key, name in (
                 ("validation_0", "Training"),
                 ("validation_1", "Validation"),
             ):
                 values = metrics[key]
                 if values.get("accuracy"):
-                    lines.append(f"{name} Accuracy: {values['accuracy'][-1]:.2%}")
+                    lines.append(f"{name} Accuracy: {values['accuracy'][best if best is not None else -1]:.2%}")
                 if values.get("logloss"):
-                    lines.append(f"{name} Log Loss: {values['logloss'][-1]:.4f}")
+                    lines.append(f"{name} Log Loss: {values['logloss'][best if best is not None else -1]:.4f}")
         except (OSError, KeyError, TypeError, ValueError) as error:
             lines.append(f"Training metrics unavailable: {error}")
         self.show_text("Results", "\n".join(lines))
