@@ -117,6 +117,14 @@ Audio is resampled to 8 kHz. A total of 52 acoustic features describe the time d
 
 ## 📈 Results
 
+### Learning Curve
+
+<p align="center">
+  <img src="plots/model_accuracy.png" alt="Training and validation accuracy" width="600" />
+</p>
+
+### Confusion Matrix
+
 <p align="center">
   <img src="plots/confusion_matrix.png" alt="Model prediction confusion matrix" width="550" height="450" />
 </p>
