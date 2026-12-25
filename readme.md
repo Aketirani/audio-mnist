@@ -14,7 +14,7 @@
 
 ## 🔍 Overview
 
-This project classifies voice recordings using time-domain and frequency-domain features. The object-oriented application covers:
+This project classifies voice recordings using statistical, pitch and spectral envelope features. The object-oriented application covers:
 
 - **Data processing:** Audio preparation, feature extraction and feature selection.
 - **Machine learning:** Data splitting, model tuning, training and prediction.
@@ -164,14 +164,14 @@ Recordings are resampled to 8 kHz and padded to one second. Statistical features
   <img src="plots/confusion_matrix.png" alt="Model prediction confusion matrix" width="550" height="450" />
 </p>
 
-Baseline evaluation on 3,000 recordings from six unseen speakers:
+Evaluation on 3,000 recordings from six unseen speakers:
 
 | Metric | Score |
 | --- | ---: |
-| Recording accuracy | 80.53% |
-| Balanced accuracy | 67.44% |
-| Speaker accuracy | 83.33% |
+| Recording accuracy | 99.03% |
+| Balanced accuracy | 99.18% |
+| Speaker accuracy | 100.00% |
 
 ## 💡 Conclusion
 
-The combination of time-domain and frequency-domain acoustic features with XGBoost enables accurate classification of voice recordings.
+The combination of statistical, pitch and spectral envelope features with XGBoost achieves 99.03% recording accuracy and 99.18% balanced accuracy, correctly classifying all six unseen test speakers.
