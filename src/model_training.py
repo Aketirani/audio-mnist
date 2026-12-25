@@ -1,12 +1,30 @@
 import json
 import os
 
-import joblib
 import numpy as np
 import pandas as pd
 import yaml
 from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.pipeline import Pipeline
+from src.feature_engineering import FeatureEngineering
 from xgboost import XGBClassifier
+
+
+class FeatureSelector(BaseEstimator, TransformerMixin):
+    """Learn feature selection independently in each training fold."""
+
+    def __init__(self, threshold=0.95):
+        self.threshold = threshold
+
+    def fit(self, X, y=None):
+        selected = FeatureEngineering.remove_constant_columns(X, [])
+        selected = FeatureEngineering.remove_correlated_columns(selected, self.threshold, [])
+        self.columns_ = selected.columns.tolist()
+        return self
+
+    def transform(self, X):
+        return X[self.columns_]
 
 
 class ModelTraining:
@@ -38,7 +56,7 @@ class ModelTraining:
 
     def save_model_object(self, file_path: str, file_name: str) -> None:
         """Save the object of a model."""
-        joblib.dump(self.model, os.path.join(file_path, file_name))
+        self.model.save_model(os.path.join(file_path, file_name))
 
     def save_eval_metrics(self, file_path: str, file_name: str) -> None:
         """Save the eval metrics of a model."""
@@ -56,7 +74,7 @@ class ModelTraining:
         """Set grid search hyperparameters for model tuning."""
         self.grid_params = grid_params
 
-    def grid_search(self, X_train, y_train, X_val, y_val, groups=None, seed=42):
+    def grid_search(self, X_train, y_train, X_val, y_val, groups=None, seed=42, threshold=0.95):
         """Tune on training data only, keeping speakers together in cross-validation."""
         cv = (
             StratifiedGroupKFold(n_splits=3, shuffle=True, random_state=seed)
@@ -64,10 +82,11 @@ class ModelTraining:
             else 3
         )
         self.model.set_params(random_state=seed)
-        grid = GridSearchCV(
-            self.model, self.grid_params, cv=cv, scoring="accuracy", n_jobs=1, verbose=2
-        )
+        pipeline = Pipeline([("features", FeatureSelector(threshold)), ("model", self.model)])
+        params = {"model__" + key: value for key, value in self.grid_params.items()}
+        grid = GridSearchCV(pipeline, params, cv=cv, scoring="balanced_accuracy", n_jobs=1, verbose=2, error_score="raise")
         self.grid = grid.fit(X_train, y_train, groups=groups)
+        self.grid.best_params_ = {key.removeprefix("model__"): value for key, value in self.grid.best_params_.items()}
 
     def save_best_params(self, file_path: str, file_name: str) -> None:
         """Saves the best parameters of the best score of a model in a yaml file."""
