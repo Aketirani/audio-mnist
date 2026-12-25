@@ -64,7 +64,9 @@ class GUI:
         root.title("AudioMNIST GUI")
         width = min(800, root.winfo_screenwidth() - 40)
         height = min(820, root.winfo_screenheight() - 80)
-        root.geometry(f"{width}x{height}")
+        x = 40
+        y = max(0, (root.winfo_screenheight() - height) // 2 - 40)
+        root.geometry(f"{width}x{height}+{x}+{y}")
         root.minsize(min(680, width), min(480, height))
         root.configure(bg=self.colors["white"])
         root.protocol("WM_DELETE_WINDOW", self.exit_app)

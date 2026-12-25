@@ -13,5 +13,4 @@ psycopg2-binary==2.9.10
 shap==0.47.0
 ydata-profiling==4.12.2
 scikit-learn==1.5.2
-
 setuptools==80.9.0
