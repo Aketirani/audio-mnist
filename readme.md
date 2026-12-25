@@ -90,6 +90,9 @@ audio-mnist/
 ├── plots/                   # Generated plots
 ├── results/                 # Model and experiment results
 ├── src/                     # Python source code
+│   ├── audio_mnist.py       # AudioMNIST pipeline
+│   ├── gui.py               # Graphical user interface
+│   └── ...                  # Supporting modules
 ├── tests/                   # Unit tests
 ├── docs/                    # Methodology and GUI documentation
 ├── .gitattributes           # Git file attributes
@@ -131,20 +134,9 @@ Recordings are resampled to 8 kHz and padded to one second. Statistical features
 
 ### Evaluation Pipeline
 
-```mermaid
-flowchart TD
-    A[Data Preparation] --> B[Stratified Speaker-Level Split]
-    B --> C[Training 80%]
-    B --> D[Validation 10%]
-    B --> E[Test 10%]
-    C --> F[Training-Only Feature Selection]
-    C --> G[Group Cross-Validation and Model Tuning]
-    F --> H[Model Training]
-    G --> H
-    D --> H
-    H --> I[Model Prediction and Evaluation]
-    E --> I
-```
+<p align="center">
+  <img src="assets/methodology.svg" alt="Speaker-level evaluation pipeline" width="600" height="500" />
+</p>
 
 - **Data Splitting:** Stratify by gender at speaker level, keeping all recordings of each speaker in one subset.
 - **Feature Engineering:** Remove constant and highly correlated features using training data only. XGBoost does not require feature normalization.

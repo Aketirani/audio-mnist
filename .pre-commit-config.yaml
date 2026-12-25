@@ -4,19 +4,17 @@ repos:
     hooks:
     - id: black
       language_version: python3
-      exclude: docs
 -   repo: https://github.com/pycqa/isort
     rev: 5.13.2
     hooks:
     - id: isort
       args: ["--profile", "black"]
-      exclude: docs
 -   repo: local
     hooks:
     - id: unittest
       name: unittest
       types: [python]
-      entry: python -m unittest discover tests
+      entry: python -m unittest discover -s tests
       language: system
       pass_filenames: false
       always_run: true
