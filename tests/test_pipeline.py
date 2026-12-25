@@ -30,6 +30,7 @@ class TestPipeline(unittest.TestCase):
         mt.set_params_fit({"n_jobs": 1, "random_state": 42})
         mt.set_params_grid({"n_estimators": [3, 5], "max_depth": [2]})
         mt.grid_search(X, y, Xv, yv, groups=train.speaker_id)
+        self.assertEqual(mt.grid.cv.n_splits, 5)
         for fit, holdout in mt.grid.cv.split(X, y, train.speaker_id):
             self.assertFalse(set(train.speaker_id.iloc[fit]) & set(train.speaker_id.iloc[holdout]))
         selector = FeatureSelector().fit(X)
@@ -42,7 +43,10 @@ class TestPipeline(unittest.TestCase):
             mt.save_model_object(folder, "model.json")
             model = ModelPrediction.load_model(folder, "model.json")
             self.assertEqual(model.get_booster().attr("audio_split"), "synthetic")
+            threshold = float(model.get_booster().attr("decision_threshold"))
+            self.assertTrue(0.1 <= threshold <= 0.9)
             predictions = ModelPrediction.predict(model, Xt)
+            np.testing.assert_array_equal(predictions, model.predict_proba(Xt)[:, 1] >= threshold)
             self.assertEqual(len(predictions), len(yt))
             self.assertTrue(set(predictions).issubset({0, 1}))
             self.assertGreaterEqual(ModelPrediction.evaluate_predictions(yt, predictions), 0.9)
@@ -53,3 +57,16 @@ class TestPipeline(unittest.TestCase):
         selector = FeatureSelector().fit(train)
         self.assertEqual(selector.columns_, ["a", "c"])
         self.assertEqual(selector.transform(holdout).columns.tolist(), ["a", "c"])
+
+    def test_voice_features(self):
+        from src.data_preparation import DataPreparation
+
+        preparation = DataPreparation()
+        time = np.arange(8000) / 8000
+        features = preparation.feature_creation_voice(np.sin(2 * np.pi * 180 * time))
+        self.assertEqual(len(features), 30)
+        self.assertTrue(np.isfinite(list(features.values())).all())
+        self.assertAlmostEqual(features["pitch_median"], 180, delta=5)
+        silent = preparation.feature_creation_voice(np.zeros(8000))
+        self.assertEqual(silent["pitch_median"], 0)
+        self.assertTrue(np.isfinite(list(silent.values())).all())
