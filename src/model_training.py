@@ -4,11 +4,12 @@ import os
 import numpy as np
 import pandas as pd
 import yaml
-from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
 from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
-from src.feature_engineering import FeatureEngineering
 from xgboost import XGBClassifier
+
+from src.feature_engineering import FeatureEngineering
 
 
 class FeatureSelector(BaseEstimator, TransformerMixin):
@@ -19,7 +20,9 @@ class FeatureSelector(BaseEstimator, TransformerMixin):
 
     def fit(self, X, y=None):
         selected = FeatureEngineering.remove_constant_columns(X, [])
-        selected = FeatureEngineering.remove_correlated_columns(selected, self.threshold, [])
+        selected = FeatureEngineering.remove_correlated_columns(
+            selected, self.threshold, []
+        )
         self.columns_ = selected.columns.tolist()
         return self
 
@@ -84,7 +87,10 @@ class ModelTraining:
         self.model.set_params(random_state=seed)
         pipeline = Pipeline([("features", FeatureSelector(threshold)), ("model", self.model)])
         params = {"model__" + key: value for key, value in self.grid_params.items()}
-        grid = GridSearchCV(pipeline, params, cv=cv, scoring="balanced_accuracy", n_jobs=1, verbose=2, error_score="raise")
+        grid = GridSearchCV(
+            pipeline, params, cv=cv, scoring="balanced_accuracy",
+            n_jobs=1, verbose=2, error_score="raise"
+        )
         self.grid = grid.fit(X_train, y_train, groups=groups)
         self.grid.best_params_ = {key.removeprefix("model__"): value for key, value in self.grid.best_params_.items()}
 
