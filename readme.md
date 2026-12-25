@@ -130,7 +130,28 @@ Recordings are resampled to 8 kHz and padded to one second. Statistical features
   <img src="assets/classification.svg" alt="Voice classification pipeline" width="650" height="150" />
 </p>
 
-Constant and highly correlated features are removed before training. XGBoost combines decision trees to classify the recordings, using an 80/10/10 training, validation and test split.
+### Evaluation Pipeline
+
+```mermaid
+flowchart TD
+    A[Data Preparation] --> B[Stratified Speaker-Level Split]
+    B --> C[Training 80%]
+    B --> D[Validation 10%]
+    B --> E[Test 10%]
+    C --> F[Training-Only Feature Selection]
+    C --> G[Group Cross-Validation and Model Tuning]
+    F --> H[Model Training]
+    G --> H
+    D --> H
+    H --> I[Model Prediction and Evaluation]
+    E --> I
+```
+
+- **Data Splitting:** Stratify by gender at speaker level, keeping all recordings of each speaker in one subset.
+- **Feature Engineering:** Remove constant and highly correlated features using training data only. XGBoost does not require feature normalization.
+- **Model Tuning:** Use stratified group cross-validation with feature selection fitted independently in each fold and balanced accuracy as the scoring metric.
+- **Model Training:** Train XGBoost with the selected features and tuned parameters, monitor validation metrics and save the model in native JSON format.
+- **Model Prediction:** Evaluate unseen test speakers using recording accuracy, balanced accuracy, precision, recall, F1-score and speaker-level accuracy.
 
 ## 🔁 Flowchart
 
@@ -152,7 +173,7 @@ Constant and highly correlated features are removed before training. XGBoost com
   <img src="plots/confusion_matrix.png" alt="Model prediction confusion matrix" width="550" height="450" />
 </p>
 
-**Recorded Test Accuracy: 97.87%**
+**Previous Run — Recorded Test Accuracy: 97.87%**
 
 ## 💡 Conclusion
 
