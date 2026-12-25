@@ -164,7 +164,13 @@ Recordings are resampled to 8 kHz and padded to one second. Statistical features
   <img src="plots/confusion_matrix.png" alt="Model prediction confusion matrix" width="550" height="450" />
 </p>
 
-**Previous Run — Recorded Test Accuracy: 97.87%**
+Evaluation on 3,000 recordings from six unseen speakers:
+
+| Metric | Score |
+| --- | ---: |
+| Recording accuracy | 80.53% |
+| Balanced accuracy | 67.44% |
+| Speaker accuracy | 83.33% |
 
 ## 💡 Conclusion
 
