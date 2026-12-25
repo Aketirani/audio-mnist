@@ -23,7 +23,7 @@ plot:
   model_loss: "model_loss.png"
   shap_sum: "shapley_summary.png"
 result:
-  model_obj: "model_object.pkl"
+  model_obj: "model_object.json"
   model_param_best: "model_param_best.yaml"
   model_res: "model_result.yaml"
 text:
