@@ -298,11 +298,15 @@ class GUI:
         self.page.pack(fill=tk.BOTH, expand=True)
         header = tk.Frame(self.page, bg=self.colors["white"])
         header.pack(fill=tk.X, pady=(0, 10))
+        header.columnconfigure(0, minsize=90)
+        header.columnconfigure(1, weight=1)
+        header.columnconfigure(2, minsize=90)
         self.button(
-            header, "Back", self.show_main, icon="previous", compound=tk.LEFT
-        ).pack(side=tk.LEFT)
-        self.label(header, title, bold=True, size=17).pack(side=tk.LEFT, expand=True)
-        tk.Frame(header, width=65, bg=header["bg"]).pack(side=tk.RIGHT)
+            header, "Back", self.show_main, icon="previous", compound=tk.LEFT,
+            bg="#F5F7FA", activebackground="#F5F7FA",
+        ).grid(row=0, column=0, sticky="ew")
+        self.label(header, title, bold=True, size=17).grid(row=0, column=1)
+        tk.Frame(header, width=90, bg=header["bg"]).grid(row=0, column=2)
         return self.page
 
     def show_main(self):
