@@ -29,7 +29,7 @@ class TestDataVisualization(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = folder.name
         self.data_visualization = DataVisualization(
-            plot_path=self.folder, html_path=None
+            plot_path=self.folder
         )
         self.data = np.array([0.1, 0.2, 0.3, 0.4])
         self.columns = ["col1", "col2", "col3", "col4"]

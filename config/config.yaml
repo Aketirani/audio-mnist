@@ -4,8 +4,6 @@ data:
   prepared: "data_prepared.csv"
   engineered: "data_engineered.csv"
   predicted: "data_predicted.csv"
-html:
-  profile: "profiling_report.html"
 image:
   logo: "classification.png"
 param:

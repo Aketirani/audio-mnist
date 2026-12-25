@@ -16,10 +16,9 @@ from sklearn.metrics import confusion_matrix
 class DataVisualization:
     """This class is used to visualize data."""
 
-    def __init__(self, plot_path: str, html_path: str):
+    def __init__(self, plot_path: str):
         """Initialize the class."""
         self.plot_path = plot_path
-        self.html_path = html_path
 
     def _save_plot(self, plot_name):
         path = os.path.join(self.plot_path, plot_name)
@@ -205,13 +204,3 @@ class DataVisualization:
         )
         plt.title("Shapley Summary Plot")
         self._save_plot(plot_name)
-
-    def profiling_report(self, df: pd.DataFrame, html_name: str) -> None:
-        """Generates a YData Profiling report and saves it."""
-        import ydata_profiling
-
-        os.makedirs(self.html_path, exist_ok=True)
-        profile = ydata_profiling.ProfileReport(
-            df, title="Profiling Report", progress_bar=False
-        )
-        profile.to_file(os.path.join(self.html_path, html_name))

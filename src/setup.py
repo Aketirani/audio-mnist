@@ -52,8 +52,6 @@ class Setup:
     def set_plot_path(self) -> str:
         return self._path("plots")
 
-    def set_html_path(self) -> str:
-        return self._path("results")
 
     def set_result_path(self) -> str:
         return self._path("results")

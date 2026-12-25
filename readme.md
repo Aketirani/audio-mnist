@@ -116,7 +116,7 @@ audio-mnist/
 | `data/data_engineered.csv` | Selected features |
 | `data/data_predicted.csv` | Model predictions |
 
-See the [profiling report](results/profiling_report.html) for descriptive statistics and feature distributions.
+See the [plots](plots/) for feature distributions and correlations.
 
 ## 🧠 Methodology
 

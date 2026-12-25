@@ -24,7 +24,7 @@ class AudioMNIST:
         self.PM = PostgresManager(pgs_file)
         self.config_file = self.SU.read_config()
         self.DP = DataPreparation()
-        self.DV = DataVisualization(self.SU.set_plot_path(), self.SU.set_html_path())
+        self.DV = DataVisualization(self.SU.set_plot_path())
         self.FE = FeatureEngineering()
         self.DS = DataSplitting()
         self.MT = ModelTraining()
@@ -128,8 +128,6 @@ class AudioMNIST:
             descriptive, self.config_file["plot"]["col_box"], target
         )
         self.DV.plot_corr_matrix(corr_matrix, self.config_file["plot"]["corr_matrix"])
-        print("Generating profiling report...")
-        self.DV.profiling_report(descriptive, self.config_file["html"]["profile"])
 
     def DataSplit(self):
         print("Data Splitting...")
