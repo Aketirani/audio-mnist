@@ -10,23 +10,25 @@
   <rect x="4" y="6" width="194" height="128" rx="10" class="box"/>
   <rect x="228" y="6" width="194" height="128" rx="10" class="box"/>
   <rect x="452" y="6" width="194" height="128" rx="10" class="box"/>
-  <text x="101" y="29" class="label">Voice Recording</text>
-  <text x="325" y="29" class="label">Feature Extraction</text>
-  <text x="549" y="29" class="label">XGBoost Classifier</text>
+  <text x="101" y="29" class="label">Audio Data</text>
+  <text x="325" y="29" class="label">Model Training</text>
+  <text x="549" y="29" class="label">Classification</text>
   <path class="arrow" d="M202 70H223M426 70H447"/>
   <path d="M20 86H182" stroke="#E2E8F0" stroke-dasharray="4 4"/>
   <path d="M20 86l5-3 5 6 5-10 5 14 5-25 5 35 5-45 5 62 5-66 5 57 5-48 5 33 5-21 5 9 5-3 5 1 5 4 5-16 5 28 5-45 5 48 5-40 5 32 5-23 5 15 5-8 5 6 5-7 5 6 5-3 5 1" stroke="#DC5656" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <g fill="#D6A328" stroke="#B98515" stroke-width="0.6">
-    <rect x="248" y="94" width="9" height="20" rx="2"/><rect x="264" y="73" width="9" height="41" rx="2"/><rect x="280" y="48" width="9" height="66" rx="2"/>
-    <rect x="296" y="63" width="9" height="51" rx="2"/><rect x="312" y="87" width="9" height="27" rx="2"/><rect x="328" y="75" width="9" height="39" rx="2"/>
-    <rect x="344" y="91" width="9" height="23" rx="2"/><rect x="360" y="99" width="9" height="15" rx="2"/><rect x="376" y="103" width="9" height="11" rx="2"/><rect x="392" y="108" width="9" height="6" rx="2"/>
-  </g>
-  <path d="M244 114H405" fill="none" stroke="#94A3B8"/>
-  <g stroke="#059669" stroke-width="1.8" fill="none">
+  <g stroke="#D97706" stroke-width="1.8" fill="none" transform="translate(-224 0)">
     <path d="M549 58V67L509 85M549 67L589 85M509 97L489 113M509 97L529 113M589 97L569 113M589 97L609 113"/>
-    <rect x="537" y="43" width="24" height="17" rx="4" fill="#D1FAE5"/>
-    <rect x="497" y="82" width="24" height="17" rx="4" fill="#D1FAE5"/>
-    <rect x="577" y="82" width="24" height="17" rx="4" fill="#D1FAE5"/>
-    <circle cx="489" cy="114" r="6" fill="#059669"/><circle cx="529" cy="114" r="6" fill="#059669"/><circle cx="569" cy="114" r="6" fill="#059669"/><circle cx="609" cy="114" r="6" fill="#059669"/>
+    <rect x="537" y="43" width="24" height="17" rx="4" fill="#FEF3C7"/>
+    <rect x="497" y="82" width="24" height="17" rx="4" fill="#FEF3C7"/>
+    <rect x="577" y="82" width="24" height="17" rx="4" fill="#FEF3C7"/>
+    <circle cx="489" cy="114" r="6" fill="#D97706"/><circle cx="529" cy="114" r="6" fill="#D97706"/><circle cx="569" cy="114" r="6" fill="#D97706"/><circle cx="609" cy="114" r="6" fill="#D97706"/>
+  </g>
+  <g stroke="#059669" stroke-width="1.5" fill="#ECFDF5">
+    <rect x="470" y="50" width="158" height="30" rx="7"/>
+    <rect x="470" y="91" width="158" height="30" rx="7"/>
+  </g>
+  <g font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#065F46" text-anchor="middle">
+    <text x="549" y="70">Female</text>
+    <text x="549" y="111">Male</text>
   </g>
 </svg>
