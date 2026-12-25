@@ -104,7 +104,7 @@ Audio is resampled to 8 kHz. A total of 52 acoustic features describe the time d
 | Stage | Method |
 | --- | --- |
 | Data Splitting | Speaker-disjoint training, validation and test sets (80/10/10) |
-| Feature Engineering | Training-only selection of 49 acoustic features |
+| Feature Engineering | Selection of 49 acoustic features |
 | Model Tuning | Five-fold stratified group cross-validation |
 | Model Training | XGBoost with early stopping and validation-based threshold selection |
 | Model Prediction | Classification of recordings from unseen speakers |
