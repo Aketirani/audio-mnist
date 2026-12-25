@@ -48,7 +48,7 @@ class TestDataSplitting(unittest.TestCase):
         )
         self.target_column = "label"
 
-    def test_split(self):
+    def test_missing_speaker_ids(self):
         combined_df = pd.concat([self.train_df, self.val_df, self.test_df])
         with self.assertRaisesRegex(ValueError, "Speaker IDs required"):
             self.data_split.split(combined_df, "label", self.val_size, self.test_size)
@@ -64,6 +64,11 @@ class TestDataSplitting(unittest.TestCase):
         train, val, test = self.data_split.split(df, "label", 0.1, 0.1)
         self.assertEqual([len(part) for part in (train, val, test)], [144, 18, 18])
         groups = [set(part.speaker_id) for part in (train, val, test)]
+        self.assertEqual(list(map(len, groups)), [48, 6, 6])
+        pd.testing.assert_frame_equal(pd.concat([train, val, test]).sort_index(), df)
+        for part in (train, val, test):
+            self.assertEqual(set(part.label), {0, 1})
+            self.assertLessEqual(abs(part.label.mean() - df.label.mean()), 1 / part.speaker_id.nunique())
         self.assertFalse(
             groups[0] & groups[1] or groups[0] & groups[2] or groups[1] & groups[2]
         )
@@ -73,6 +78,11 @@ class TestDataSplitting(unittest.TestCase):
             self.data_split.split(df, "label", 0.1, 0.1)[2].index.tolist(),
             test.index.tolist(),
         )
+
+    def test_inconsistent_speaker_labels(self):
+        df = pd.DataFrame({"speaker_id": [1, 1], "label": [0, 1]})
+        with self.assertRaisesRegex(ValueError, "Inconsistent speaker labels"):
+            self.data_split.split(df, "label", 0.1, 0.1)
 
     def test_prepare_data(self):
         X_train, y_train, X_val, y_val, X_test, y_test = self.data_split.prepare_data(
