@@ -53,28 +53,28 @@ For command-line options, run `python -m src.audio_mnist --help`.
 
 ```text
 audio-mnist/
-├── assets/                  # Images, icons, diagrams and flowchart source
-├── audio/                   # Audio recordings and speaker metadata
-├── config/                  # Configuration and model parameters
-├── data/                    # Prepared, engineered and predicted datasets
-├── docs/                    # Methodology and GUI documentation
-├── logs/                    # Execution logs (generated at runtime)
-├── plots/                   # Generated plots
-├── results/                 # Model and experiment results
-├── src/                     # Python source code
-│   ├── data/               # Data preparation and feature engineering
-│   ├── models/             # Model training and prediction
-│   ├── utilities/          # Visualization, database and setup
-│   ├── audio_mnist.py       # AudioMNIST pipeline
-│   └── gui.py               # Graphical user interface
-├── tests/                   # Unit tests
-├── .gitattributes           # Git file attributes
-├── .gitignore               # Git ignore rules
-├── .pre-commit-config.yaml   # Formatting and test hooks
-├── audio_mnist.sh           # Shell launcher with logging
-├── run.py                   # Main Python launcher
-├── readme.md                # Project documentation
-└── requirements.txt         # Python dependencies
+├── assets/                    # Images, icons, diagrams and flowchart source
+├── audio/                     # Audio recordings and speaker metadata
+├── config/                    # Configuration and model parameters
+├── data/                      # Prepared, engineered and predicted datasets
+├── docs/                      # Methodology and GUI documentation
+├── logs/                      # Execution logs (generated at runtime)
+├── plots/                     # Generated plots
+├── results/                   # Model and experiment results
+├── src/                       # Python source code
+│   ├── data/                  # Data preparation and feature engineering
+│   ├── models/                # Model training and prediction
+│   ├── utilities/             # Visualization, database and setup
+│   ├── audio_mnist.py         # AudioMNIST pipeline
+│   └── gui.py                 # Graphical user interface
+├── tests/                     # Unit tests
+├── .gitattributes             # Git file attributes
+├── .gitignore                 # Git ignore rules
+├── .pre-commit-config.yaml    # Formatting and test hooks
+├── audio_mnist.sh             # Shell launcher with logging
+├── run.py                     # Main Python launcher
+├── readme.md                  # Project documentation
+└── requirements.txt           # Python dependencies
 ```
 
 ## 📊 Dataset
