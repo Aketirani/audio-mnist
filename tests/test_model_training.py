@@ -1,9 +1,11 @@
 import os
+import tempfile
 import unittest
 
 import pandas as pd
 
 from src.model_training import ModelTraining
+from src.model_prediction import ModelPrediction
 from src.setup import Setup
 
 
@@ -53,7 +55,7 @@ class TestModelTraining(unittest.TestCase):
                 "val_acc": [0.2, 0.3, 0.4],
             }
         )
-        self.model_name = "test_model.pkl"
+        self.model_name = "test_model.json"
 
     def test_set_params_fit(self):
         self.model_train.set_params_fit(self.model_param_fit)
@@ -78,13 +80,17 @@ class TestModelTraining(unittest.TestCase):
         self.assertEqual(self.model_train.grid_params, self.model_param_grid)
 
     def test_save_model_object(self):
-        self.model_train.save_model_object(
-            self.setup.set_result_path(), self.model_name
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.setup.set_result_path(), self.model_name))
-        )
-        os.remove(os.path.join(self.setup.set_result_path(), self.model_name))
+        X = pd.DataFrame({"feature": [0, 1, 2, 3, 4, 5]})
+        y = pd.Series([0, 0, 0, 1, 1, 1])
+        self.model_train.set_params_fit({"n_estimators": 2, "n_jobs": 1})
+        self.model_train.fit(X, y, X, y)
+        self.model_train.model.get_booster().set_attr(audio_split="test")
+        with tempfile.TemporaryDirectory() as folder:
+            self.model_train.save_model_object(folder, self.model_name)
+            self.assertTrue(os.path.exists(os.path.join(folder, self.model_name)))
+            loaded = ModelPrediction.load_model(folder, self.model_name)
+            self.assertEqual(loaded.get_booster().attr("audio_split"), "test")
+            self.assertEqual(loaded.predict(X).tolist(), self.model_train.model.predict(X).tolist())
 
     def test_create_log_df(self):
         result_df = self.model_train.create_log_df(self.log_data)
