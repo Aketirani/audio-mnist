@@ -326,13 +326,41 @@ class GUI:
             return file.read().replace("**", "")
 
     def show_data(self):
-        description = (
-            "Audio — 30,000 recordings from 60 speakers.\n"
-            "Prepared — acoustic features extracted from WAV files.\n"
-            "Engineered — selected features used for modeling.\n"
-            "Predicted — test recordings and predicted classes.\n\n"
-        )
-        self.show_text("Data", description + self.read_text("cols"))
+        page = self.create_page("Data")
+        if page is None:
+            return
+        for title, rows in (
+            ("Dataset", [
+                ("Audio", "30,000 recordings of spoken digits from 60 speakers."),
+                ("Prepared", "52 acoustic features extracted from each recording."),
+                ("Engineered", "49 selected features in the current experiment."),
+                ("Predicted", "3,000 test recordings from six unseen speakers."),
+            ]),
+            ("Model Features", [
+                ("Time Domain", "Statistical measures, zero-crossing rate and entropy."),
+                ("Frequency Domain", "FFT statistics, spectral flatness and centroid."),
+                ("Voice Features", "Pitch, spectral bandwidth, roll-off and 13 MFCC means and standard deviations."),
+            ]),
+            ("Classification", [
+                ("Target", "Female (0) and Male (1)."),
+                ("Speaker ID", "Metadata used for speaker-disjoint evaluation."),
+            ]),
+        ):
+            self.info_section(page, title, rows)
+
+    def info_section(self, page, title, rows):
+        section = self.section(title, page)
+        section.columnconfigure(1, weight=1)
+        body = tk.Frame(section, bg=section["bg"])
+        body.pack(fill=tk.X, pady=(4, 2))
+        body.columnconfigure(1, weight=1)
+        for i, (name, value) in enumerate(rows):
+            self.label(body, name, bold=True, fg=self.colors["accent"], anchor="w", width=22).grid(
+                row=i, column=0, sticky="nw", pady=3
+            )
+            label = self.label(body, value, anchor="w", justify=tk.LEFT)
+            label.grid(row=i, column=1, sticky="ew", pady=3)
+            label.bind("<Configure>", lambda event, widget=label: widget.config(wraplength=max(100, event.width)))
 
     def show_parameters(self):
         page = self.create_page("Parameters")
@@ -344,13 +372,22 @@ class GUI:
         message.pack(pady=4)
         canvas = tk.Canvas(page, bg=self.colors["section"], highlightthickness=0)
         scroll = ttk.Scrollbar(page, orient=tk.VERTICAL, command=canvas.yview)
-        scroll.pack(side=tk.RIGHT, fill=tk.Y)
         canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         canvas.config(yscrollcommand=scroll.set)
         form = tk.Frame(canvas, bg=self.colors["section"], padx=8, pady=4)
         window = canvas.create_window((0, 0), window=form, anchor="nw")
-        form.bind("<Configure>", lambda _: canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.bind("<Configure>", lambda event: canvas.itemconfigure(window, width=event.width))
+        def resize_form(event=None):
+            canvas.itemconfigure(window, width=canvas.winfo_width())
+            canvas.configure(scrollregion=canvas.bbox("all"))
+            if form.winfo_reqheight() > canvas.winfo_height():
+                if not scroll.winfo_manager():
+                    scroll.pack(side=tk.RIGHT, fill=tk.Y, before=canvas)
+            elif scroll.winfo_manager():
+                scroll.pack_forget()
+                canvas.yview_moveto(0)
+
+        form.bind("<Configure>", resize_form)
+        canvas.bind("<Configure>", resize_form)
         groups = [
             ("Data Splitting & Feature Engineering", "config",
              [("split", "val"), ("split", "test"), ("seed",), ("threshold", "corr")]),
@@ -493,7 +530,23 @@ class GUI:
                     lines.append(f"{name} Log Loss: {values['logloss'][best if best is not None else -1]:.4f}")
         except (OSError, KeyError, TypeError, ValueError) as error:
             lines.append(f"Training metrics unavailable: {error}")
-        self.show_text("Results", "\n".join(lines))
+        page = self.create_page("Results")
+        if page is None:
+            return
+        title, rows = None, []
+        for line in lines:
+            line = line.strip()
+            if not line:
+                continue
+            if line.startswith("Saved ") and ":" not in line:
+                if title:
+                    self.info_section(page, title, rows)
+                title, rows = line.removeprefix("Saved "), []
+            else:
+                name, separator, value = line.partition(":")
+                rows.append((name.replace("_", " ").title(), value.strip() if separator else ""))
+        if rows:
+            self.info_section(page, title or "Results", rows)
 
     def show_plots(self):
         page = self.create_page("Plots")
