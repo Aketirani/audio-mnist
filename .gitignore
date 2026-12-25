@@ -108,3 +108,7 @@ ENV/
 
 # IDE settings
 .vscode/
+
+# Runtime logs
+*.log
+/logs/
