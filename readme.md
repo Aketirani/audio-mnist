@@ -124,7 +124,7 @@ See [Mathematical Formulation](docs/methodology.md) for feature extraction, spea
 
 ### Feature Extraction
 
-Recordings are resampled to 8 kHz and padded to one second. Statistical features are extracted from the time and frequency domains.
+Recordings are resampled to 8 kHz and padded to one second. Statistical features are extracted from the time and frequency domains. Pitch, spectral bandwidth, roll-off and 13 MFCC means and standard deviations are extracted from unpadded speech.
 
 ### Model Training
 
@@ -140,8 +140,8 @@ Recordings are resampled to 8 kHz and padded to one second. Statistical features
 
 - **Data Splitting:** Stratify by gender at speaker level, keeping all recordings of each speaker in one subset.
 - **Feature Engineering:** Remove constant and highly correlated features using training data only. XGBoost does not require feature normalization.
-- **Model Tuning:** Use stratified group cross-validation with feature selection fitted independently in each fold and balanced accuracy as the scoring metric.
-- **Model Training:** Train XGBoost with the selected features and tuned parameters, monitor validation metrics and save the model in native JSON format.
+- **Model Tuning:** Use five-fold stratified group cross-validation with feature selection fitted independently in each fold and balanced accuracy as the scoring metric. Tune class weights alongside tree parameters.
+- **Model Training:** Train XGBoost with the selected features and tuned parameters, apply early stopping on validation log loss, select a decision threshold using validation balanced accuracy and save the model in native JSON format.
 - **Model Prediction:** Evaluate unseen test speakers using recording accuracy, balanced accuracy, precision, recall, F1-score and speaker-level accuracy.
 
 ## 🔁 Flowchart
@@ -164,7 +164,7 @@ Recordings are resampled to 8 kHz and padded to one second. Statistical features
   <img src="plots/confusion_matrix.png" alt="Model prediction confusion matrix" width="550" height="450" />
 </p>
 
-Evaluation on 3,000 recordings from six unseen speakers:
+Baseline evaluation on 3,000 recordings from six unseen speakers:
 
 | Metric | Score |
 | --- | ---: |
