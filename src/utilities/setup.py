@@ -10,7 +10,7 @@ class Setup:
 
     def __init__(self, cfg_file: str) -> None:
         self.cfg_file = cfg_file
-        self.root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
     @cached_property
     def config(self) -> dict:

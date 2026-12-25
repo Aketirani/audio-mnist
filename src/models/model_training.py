@@ -10,7 +10,7 @@ from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
 from xgboost import XGBClassifier
 
-from src.feature_engineering import FeatureEngineering
+from src.data.feature_engineering import FeatureEngineering
 
 
 class FeatureSelector(BaseEstimator, TransformerMixin):

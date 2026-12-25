@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from src.data_visualization import DataVisualization
+from src.utilities.data_visualization import DataVisualization
 
 
 class TestDataVisualization(unittest.TestCase):

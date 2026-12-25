@@ -2,7 +2,7 @@ import unittest
 
 import pandas as pd
 
-from src.data_splitting import DataSplitting
+from src.data.data_splitting import DataSplitting
 
 
 class TestDataSplitting(unittest.TestCase):

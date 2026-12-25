@@ -2,7 +2,7 @@ import unittest
 
 import pandas as pd
 
-from src.feature_engineering import FeatureEngineering
+from src.data.feature_engineering import FeatureEngineering
 
 
 class TestFeatureEngineering(unittest.TestCase):

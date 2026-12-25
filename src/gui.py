@@ -16,7 +16,7 @@ import yaml
 from PIL import Image, ImageDraw, ImageTk
 from sklearn.metrics import balanced_accuracy_score
 
-from src.setup import Setup
+from src.utilities.setup import Setup
 
 
 class GUI:
@@ -323,7 +323,19 @@ class GUI:
             self.text_area(page, content)
 
     def show_about(self):
-        self.show_text("About", self.read_text("about"))
+        page = self.create_page("About")
+        if page is None:
+            return
+        content = self.read_text("about")
+        project, details = content.split("Author:", 1)
+        author, description = details.split("Description:", 1)
+        description, copyright = description.rsplit("©", 1)
+        self.info_section(page, "Project Information", [
+            ("Project", project.strip()),
+            ("Author", author.strip()),
+            ("Description", description.strip()),
+            ("Copyright", "© " + copyright.strip()),
+        ])
 
     def read_text(self, key):
         path = os.path.join(self.SU.set_txt_path(), self.config["text"][key])

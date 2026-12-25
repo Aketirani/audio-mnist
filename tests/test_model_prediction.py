@@ -4,7 +4,7 @@ from contextlib import redirect_stdout
 
 import numpy as np
 
-from src.model_prediction import ModelPrediction
+from src.models.model_prediction import ModelPrediction
 
 
 class TestModelPrediction(unittest.TestCase):
