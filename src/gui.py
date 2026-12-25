@@ -599,15 +599,19 @@ class GUI:
         self.plot_label = self.label(page)
         navigation = tk.Frame(page, bg=page["bg"])
         navigation.pack(side=tk.BOTTOM, fill=tk.X, pady=8)
+        self.plot_count = self.label(navigation, fg=self.colors["muted"])
+        self.plot_count.pack(fill=tk.X, pady=(0, 6))
+        buttons = tk.Frame(navigation, bg=page["bg"])
+        buttons.pack(fill=tk.X)
+        for i, (name, icon, offset) in enumerate((
+            ("Previous", "previous", -1), ("Next", "next", 1)
+        )):
+            self.button(
+                buttons, name, lambda offset=offset: self.change_plot(offset),
+                icon=icon, compound=tk.LEFT, bg="#EDEFF2", activebackground="#EDEFF2",
+            ).grid(row=0, column=i, sticky="ew", padx=3, ipady=3)
+            buttons.columnconfigure(i, weight=1, uniform="navigation")
         self.plot_label.pack(fill=tk.BOTH, expand=True)
-        self.button(navigation, "", lambda: self.change_plot(-1), "previous").pack(
-            side=tk.LEFT
-        )
-        self.plot_count = self.label(navigation)
-        self.plot_count.pack(side=tk.LEFT, expand=True)
-        self.button(navigation, "", lambda: self.change_plot(1), "next").pack(
-            side=tk.RIGHT
-        )
         self.change_plot(0)
         page.bind("<Configure>", lambda _: self.change_plot(0))
 
@@ -617,7 +621,7 @@ class GUI:
             image.thumbnail(
                 (
                     max(200, self.root.winfo_width() - 50),
-                    max(200, self.root.winfo_height() - 145),
+                    max(200, self.root.winfo_height() - 180),
                 ),
                 Image.LANCZOS,
             )
