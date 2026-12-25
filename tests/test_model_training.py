@@ -4,9 +4,9 @@ import unittest
 
 import pandas as pd
 
-from src.model_training import ModelTraining
-from src.model_prediction import ModelPrediction
-from src.setup import Setup
+from src.models.model_training import ModelTraining
+from src.models.model_prediction import ModelPrediction
+from src.utilities.setup import Setup
 
 
 class TestModelTraining(unittest.TestCase):

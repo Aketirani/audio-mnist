@@ -4,9 +4,9 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from src.data_splitting import DataSplitting
-from src.model_training import FeatureSelector, ModelTraining
-from src.model_prediction import ModelPrediction
+from src.data.data_splitting import DataSplitting
+from src.models.model_training import FeatureSelector, ModelTraining
+from src.models.model_prediction import ModelPrediction
 
 
 class TestPipeline(unittest.TestCase):
@@ -59,7 +59,7 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(selector.transform(holdout).columns.tolist(), ["a", "c"])
 
     def test_voice_features(self):
-        from src.data_preparation import DataPreparation
+        from src.data.data_preparation import DataPreparation
 
         preparation = DataPreparation()
         time = np.arange(8000) / 8000

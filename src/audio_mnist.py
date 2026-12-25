@@ -6,14 +6,14 @@ import os
 import numpy as np
 import pandas as pd
 
-from src.data_preparation import DataPreparation
-from src.data_splitting import DataSplitting
-from src.data_visualization import DataVisualization
-from src.feature_engineering import FeatureEngineering
-from src.model_prediction import ModelPrediction
-from src.model_training import ModelTraining
-from src.postgres import PostgresManager
-from src.setup import Setup
+from src.data.data_preparation import DataPreparation
+from src.data.data_splitting import DataSplitting
+from src.utilities.data_visualization import DataVisualization
+from src.data.feature_engineering import FeatureEngineering
+from src.models.model_prediction import ModelPrediction
+from src.models.model_training import ModelTraining
+from src.utilities.postgres import PostgresManager
+from src.utilities.setup import Setup
 
 
 class AudioMNIST:

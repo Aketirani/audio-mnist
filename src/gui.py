@@ -16,7 +16,7 @@ import yaml
 from PIL import Image, ImageDraw, ImageTk
 from sklearn.metrics import balanced_accuracy_score
 
-from src.setup import Setup
+from src.utilities.setup import Setup
 
 
 class GUI:

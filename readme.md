@@ -62,9 +62,11 @@ audio-mnist/
 ├── plots/                   # Generated plots
 ├── results/                 # Model and experiment results
 ├── src/                     # Python source code
+│   ├── data/               # Data preparation and feature engineering
+│   ├── models/             # Model training and prediction
+│   ├── utilities/          # Visualization, database and setup
 │   ├── audio_mnist.py       # AudioMNIST pipeline
-│   ├── gui.py               # Graphical user interface
-│   └── ...                  # Supporting modules
+│   └── gui.py               # Graphical user interface
 ├── tests/                   # Unit tests
 ├── .gitattributes           # Git file attributes
 ├── .gitignore               # Git ignore rules
