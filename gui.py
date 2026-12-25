@@ -63,7 +63,7 @@ class GUI:
 
         root.title("AudioMNIST GUI")
         width = min(800, root.winfo_screenwidth() - 40)
-        height = min(680, root.winfo_screenheight() - 100)
+        height = min(760, root.winfo_screenheight() - 100)
         root.geometry(f"{width}x{height}")
         root.minsize(min(680, width), min(480, height))
         root.configure(bg=self.colors["white"])
@@ -220,7 +220,7 @@ class GUI:
         )
 
         status = tk.Frame(self.main, bg=self.colors["white"])
-        status.pack(fill=tk.X, pady=(2, 5))
+        status.pack(side=tk.BOTTOM, fill=tk.X, pady=(2, 5))
         self.status = self.label(status, "● Ready", bold=True, fg=self.colors["run"])
         self.status.pack(side=tk.LEFT)
         self.stage_label = self.label(
@@ -230,10 +230,10 @@ class GUI:
         self.progress = ttk.Progressbar(
             self.main, style="Audio.Horizontal.TProgressbar", maximum=1, value=0
         )
-        self.progress.pack(fill=tk.X, pady=(0, 5))
+        self.progress.pack(side=tk.BOTTOM, fill=tk.X, pady=(0, 5))
 
         actions = tk.Frame(self.main, bg=self.colors["white"])
-        actions.pack(fill=tk.X)
+        actions.pack(side=tk.BOTTOM, fill=tk.X)
         self.run_button = self.button(
             actions, "Run", self.run_pipeline, color=self.colors["run"]
         )
@@ -248,8 +248,10 @@ class GUI:
         ):
             button.grid(row=0, column=i, sticky="ew", padx=3, ipady=1)
             actions.columnconfigure(i, weight=1, uniform="actions")
-        log.pack(fill=tk.BOTH, expand=True, pady=(0, 8), before=status)
+        log.pack(fill=tk.BOTH, expand=True, pady=(0, 4))
         self.update_controls()
+        self.root.update_idletasks()
+        self.root.minsize(min(self.root.winfo_reqwidth(), self.root.winfo_screenwidth() - 40), min(self.root.winfo_reqheight(), self.root.winfo_screenheight() - 100))
 
     def text_area(self, parent, content, height=10, scrollbar=True):
         frame = tk.Frame(parent, bg=parent["bg"])
