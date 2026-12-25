@@ -63,7 +63,7 @@ class GUI:
 
         root.title("AudioMNIST GUI")
         width = min(800, root.winfo_screenwidth() - 40)
-        height = min(760, root.winfo_screenheight() - 100)
+        height = min(820, root.winfo_screenheight() - 80)
         root.geometry(f"{width}x{height}")
         root.minsize(min(680, width), min(480, height))
         root.configure(bg=self.colors["white"])
