@@ -76,6 +76,8 @@ class ModelTraining:
                 }
                 for name, values in self.result.evals_result_.items()
             }
+            metrics["best_iteration"] = self.model.best_iteration
+            metrics["decision_threshold"] = float(self.model.get_booster().attr("decision_threshold"))
             json.dump(metrics, f)
 
     def set_params_grid(self, grid_params: dict):
