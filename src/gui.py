@@ -355,7 +355,7 @@ class GUI:
         body.pack(fill=tk.X, pady=(4, 2))
         body.columnconfigure(1, weight=1)
         for i, (name, value) in enumerate(rows):
-            self.label(body, name, bold=True, fg=self.colors["accent"], anchor="w", width=22).grid(
+            self.label(body, name, anchor="w", width=22).grid(
                 row=i, column=0, sticky="nw", pady=3
             )
             label = self.label(body, value, anchor="w", justify=tk.LEFT)
