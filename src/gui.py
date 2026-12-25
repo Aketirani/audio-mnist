@@ -14,6 +14,7 @@ from tkinter import filedialog, messagebox, ttk
 
 import yaml
 from PIL import Image, ImageDraw, ImageTk
+from sklearn.metrics import balanced_accuracy_score
 
 from src.setup import Setup
 
@@ -341,8 +342,15 @@ class GUI:
         footer.pack(side=tk.BOTTOM, fill=tk.X)
         message = self.label(footer, "Changes take effect when you click Apply.")
         message.pack(pady=4)
-        form = tk.Frame(page, bg=self.colors["section"], padx=8, pady=4)
-        form.pack(fill=tk.BOTH, expand=True)
+        canvas = tk.Canvas(page, bg=self.colors["section"], highlightthickness=0)
+        scroll = ttk.Scrollbar(page, orient=tk.VERTICAL, command=canvas.yview)
+        scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        canvas.config(yscrollcommand=scroll.set)
+        form = tk.Frame(canvas, bg=self.colors["section"], padx=8, pady=4)
+        window = canvas.create_window((0, 0), window=form, anchor="nw")
+        form.bind("<Configure>", lambda _: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda event: canvas.itemconfigure(window, width=event.width))
         groups = [
             ("Data Splitting & Feature Engineering", "config",
              [("split", "val"), ("split", "test"), ("seed",), ("threshold", "corr")]),
@@ -432,23 +440,28 @@ class GUI:
                 rows = list(csv.DictReader(file))
             target, prediction = self.config["target"], self.config["predicted"]
             if rows:
-                correct = sum(
-                    float(row[target]) == float(row[prediction]) for row in rows
-                )
-                lines.extend(
-                    [
-                        "Saved Predictions",
-                        f"Recordings: {len(rows)}",
-                        f"Recording Accuracy: {correct / len(rows):.2%}",
-                        "Split: "
-                        + (
-                            "speaker IDs available"
-                            if "speaker_id" in rows[0]
-                            else "legacy recording-level"
-                        ),
-                        "",
-                    ]
-                )
+                actual = [int(float(row[target])) for row in rows]
+                predicted = [int(float(row[prediction])) for row in rows]
+                correct = sum(a == p for a, p in zip(actual, predicted))
+                lines.extend([
+                    "Saved Predictions",
+                    f"Recordings: {len(rows)}",
+                    f"Recording Accuracy: {correct / len(rows):.2%}",
+                    f"Balanced Accuracy: {balanced_accuracy_score(actual, predicted):.2%}",
+                ])
+                if "speaker_id" in rows[0]:
+                    speakers = {}
+                    for row, a, p in zip(rows, actual, predicted):
+                        speakers.setdefault(row["speaker_id"], []).append((a, p))
+                    correct = sum(
+                        (sum(p for _, p in records) / len(records) >= 0.5) == records[0][0]
+                        for records in speakers.values()
+                    )
+                    lines.extend([
+                        f"Speakers: {len(speakers)}",
+                        f"Speaker Accuracy: {correct / len(speakers):.2%}",
+                    ])
+                lines.append("")
         except (OSError, KeyError, ValueError) as error:
             lines.extend([f"Predictions unavailable: {error}", ""])
         try:
@@ -465,6 +478,10 @@ class GUI:
             )
             lines.append("\nSaved Model Metrics")
             best = metrics.get("best_iteration")
+            if best is not None:
+                lines.append(f"Best Iteration: {best + 1}")
+            if "decision_threshold" in metrics:
+                lines.append(f"Decision Threshold: {metrics['decision_threshold']:.2f}")
             for key, name in (
                 ("validation_0", "Training"),
                 ("validation_1", "Validation"),
@@ -497,9 +514,9 @@ class GUI:
             return
         self.plot_index = 0
         self.plot_label = self.label(page)
-        self.plot_label.pack(fill=tk.BOTH, expand=True)
         navigation = tk.Frame(page, bg=page["bg"])
-        navigation.pack(fill=tk.X, pady=8)
+        navigation.pack(side=tk.BOTTOM, fill=tk.X, pady=8)
+        self.plot_label.pack(fill=tk.BOTH, expand=True)
         self.button(navigation, "", lambda: self.change_plot(-1), "previous").pack(
             side=tk.LEFT
         )
@@ -509,6 +526,7 @@ class GUI:
             side=tk.RIGHT
         )
         self.change_plot(0)
+        page.bind("<Configure>", lambda _: self.change_plot(0))
 
     def change_plot(self, offset):
         self.plot_index = (self.plot_index + offset) % len(self.plot_files)
@@ -522,7 +540,7 @@ class GUI:
             )
             self.plot_photo = ImageTk.PhotoImage(image)
         self.plot_label.config(image=self.plot_photo)
-        self.plot_count.config(text=f"{self.plot_index + 1} / {len(self.plot_files)}")
+        self.plot_count.config(text=f"{os.path.splitext(os.path.basename(self.plot_files[self.plot_index]))[0].replace(chr(95), chr(32)).title()}  ·  {self.plot_index + 1} / {len(self.plot_files)}")
 
     def toggle_mode(self, index):
         self.selected[index] = not self.selected[index]
@@ -632,13 +650,17 @@ class GUI:
         self.elapsed.config(
             text=f"Elapsed: {elapsed // 3600:02}:{elapsed // 60 % 60:02}:{elapsed % 60:02}"
         )
-        while not self.messages.empty():
+        batch = []
+        for _ in range(200):
+            if self.messages.empty():
+                break
             line = self.messages.get()
             if line is None:
                 code = self.process.poll()
                 if code is None:
                     self.messages.put(None)
                     break
+                self.log("".join(batch))
                 self.finish_run(code)
                 return
             stage = line.strip().removesuffix("...")
@@ -652,7 +674,9 @@ class GUI:
                 )
                 if not self.stopped:
                     self.status.config(text=f"● Running: {stage}")
-            self.log(line)
+            batch.append(line)
+        if batch:
+            self.log("".join(batch))
         self.root.after(100, self.poll_output)
 
     def finish_run(self, code):
