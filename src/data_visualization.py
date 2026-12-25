@@ -41,7 +41,7 @@ class DataVisualization:
     def plot_stft(
         self, sr: int, audio_data: np.ndarray, plot_name: str, plot_flag: int = 1
     ) -> None:
-        """Plots the stft signal and saves it."""
+        """Plots the STFT signal and saves it."""
         if plot_flag:
             audio_data = audio_data.astype(float)
             stft = librosa.stft(audio_data)
@@ -149,7 +149,7 @@ class DataVisualization:
                 legend=False,
                 ax=ax,
             )
-            ax.set_title(f"Box Plot of {col.replace(chr(95), chr(32)).title()}")
+            ax.set_title(f"Box Plot of {col.replace('_', ' ').title()}")
             ax.set_xlabel(target_column.replace("_", " ").title())
             ax.set_ylabel(col.replace("_", " ").title())
         for i in range(num_columns, num_rows * 2):

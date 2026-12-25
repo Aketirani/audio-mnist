@@ -9,7 +9,7 @@ class DataPreparation:
     """This class is used to prepare data for analysis."""
 
     def __init__(self, target_sr: int = 8000) -> None:
-        """Initialize the class with the destination path, and target sample rate."""
+        """Initialize the target sample rate."""
         self.target_sr = target_sr
 
     @staticmethod
@@ -20,10 +20,9 @@ class DataPreparation:
     def resample_data(self, fs: int, data: np.ndarray) -> np.ndarray:
         """Resample the given audio data to the target sample rate and return the resampled data."""
         data = data.astype(np.float32)
-        resampled_data = librosa.core.resample(
+        return librosa.core.resample(
             y=data, orig_sr=fs, target_sr=self.target_sr, res_type="scipy"
         )
-        return resampled_data
 
     def zero_pad(self, data: np.ndarray) -> np.ndarray:
         """Pad the given audio data with zeros to the specified length."""
@@ -33,7 +32,7 @@ class DataPreparation:
             embedded_data[offset : offset + len(data)] = data
         elif len(data) == self.target_sr:
             embedded_data = data
-        elif len(data) > self.target_sr:
+        else:
             raise ValueError(
                 f"Data length {len(data)} cannot exceed padding length {self.target_sr}!"
             )
@@ -42,8 +41,7 @@ class DataPreparation:
     @staticmethod
     def fft_data(data: np.ndarray) -> np.ndarray:
         """Calculate the FFT of the given audio data."""
-        fft_data = np.fft.fft(data)
-        return fft_data
+        return np.fft.fft(data)
 
     def bandpass_filter(
         self, fft_data: np.ndarray, low_threshold: float, high_threshold: float
@@ -112,8 +110,10 @@ class DataPreparation:
         peak = np.max(np.abs(audio))
         audio = audio / peak if peak else audio
         options = dict(sr=self.target_sr, n_fft=512, hop_length=128)
-        pitch = librosa.yin(audio, fmin=65, fmax=400, sr=self.target_sr,
-                            frame_length=512, hop_length=128)
+        pitch = librosa.yin(
+            audio, fmin=65, fmax=400, sr=self.target_sr,
+            frame_length=512, hop_length=128,
+        )
         rms = librosa.feature.rms(y=audio, frame_length=512, hop_length=128)[0]
         voiced = pitch[rms > max(0.01, 0.1 * rms.max())]
         features = {
@@ -165,8 +165,7 @@ class DataPreparation:
     @staticmethod
     def column_value_counts(df: pd.DataFrame, column: str) -> pd.Series:
         """Returns the value counts of a given column in a DataFrame."""
-        value_counts = df[column].value_counts()
-        return value_counts
+        return df[column].value_counts()
 
     @staticmethod
     def reset_index(df: pd.DataFrame) -> pd.DataFrame:
