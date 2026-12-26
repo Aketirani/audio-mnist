@@ -58,6 +58,19 @@ class TestDataPreparation(unittest.TestCase):
         with self.assertRaises(ValueError):
             DataPreparation(2).zero_pad(self.audio_data)
 
+    def test_zero_pad_local_rng(self):
+        preparation = DataPreparation(32)
+        rng = np.random.RandomState(42)
+        reference = np.random.RandomState(42)
+        state = np.random.get_state()
+        for length in range(1, 32):
+            audio = np.arange(1, length + 1)
+            expected = np.zeros(32)
+            offset = reference.randint(0, 32 - length)
+            expected[offset : offset + length] = audio
+            np.testing.assert_array_equal(preparation.zero_pad(audio, rng), expected)
+        np.testing.assert_equal(np.random.get_state(), state)
+
     def test_fft_data(self):
         fft_of_data = self.data_preparation.fft_data(self.audio_data)
         self.assertTrue(np.allclose(fft_of_data, self.fft_data))

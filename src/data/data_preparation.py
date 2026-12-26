@@ -30,11 +30,12 @@ class DataPreparation:
             y=data, orig_sr=fs, target_sr=self.target_sr, res_type="scipy"
         )
 
-    def zero_pad(self, data: np.ndarray) -> np.ndarray:
+    def zero_pad(self, data: np.ndarray, rng=None) -> np.ndarray:
         """Pad the given audio data with zeros to the specified length."""
         if len(data) < self.target_sr:
             embedded_data = np.zeros(self.target_sr)
-            offset = np.random.randint(low=0, high=self.target_sr - len(data))
+            rng = np.random if rng is None else rng
+            offset = rng.randint(low=0, high=self.target_sr - len(data))
             embedded_data[offset : offset + len(data)] = data
         elif len(data) == self.target_sr:
             embedded_data = data

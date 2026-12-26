@@ -62,8 +62,9 @@ class AudioMNIST:
             self.SU.set_audio_path(), self.config_file["meta"]
         )
         rows = []
-        np.random.seed(self.seed)
+        rng = np.random.RandomState(self.seed)
         folders = sorted(glob.glob(os.path.join(self.SU.set_audio_path(), "*/")))
+        progress_interval = max(1, len(folders) // 10)
         for i, folder in enumerate(folders, 1):
             audio_files = sorted(glob.glob(os.path.join(folder, "*.wav")))
             for file in audio_files:
@@ -71,7 +72,7 @@ class AudioMNIST:
                 fs, audio_data = self.DP.read_audio(file)
                 audio_data = self.DP.resample_data(fs, audio_data)
                 voice_features = self.DP.feature_creation_voice(audio_data)
-                audio_data = self.DP.zero_pad(audio_data)
+                audio_data = self.DP.zero_pad(audio_data, rng=rng)
                 fft_data = self.DP.fft_data(audio_data)
                 features = self.DP.feature_creation_frequency_domain(fft_data)
                 features.update(self.DP.feature_creation_time_domain(audio_data))
@@ -82,7 +83,7 @@ class AudioMNIST:
                 ]
                 rows.append(features)
 
-            self.SU.loop_progress(i, len(folders))
+            self.SU.loop_progress(i, len(folders), show_every=progress_interval)
 
         if not rows:
             raise ValueError("No audio recordings found.")
