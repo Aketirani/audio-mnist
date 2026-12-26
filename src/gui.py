@@ -350,7 +350,7 @@ class GUI:
             ("Dataset", [
                 ("Audio", "30,000 recordings of spoken digits from 60 speakers."),
                 ("Prepared", "52 acoustic features extracted from each recording."),
-                ("Engineered", "49 selected features in the current experiment."),
+                ("Engineered", f"Up to {self.parameters['config']['feature_count']} selected acoustic features."),
                 ("Predicted", "3,000 test recordings from six unseen speakers."),
             ]),
             ("Model Features", [
@@ -416,7 +416,7 @@ class GUI:
         canvas.bind("<Configure>", resize_form)
         groups = [
             ("Data Splitting & Feature Engineering", "config",
-             [("split", "val"), ("split", "test"), ("seed",), ("threshold", "corr")]),
+             [("split", "val"), ("split", "test"), ("seed",), ("threshold", "corr"), ("feature_count",)]),
         ]
         for title, key in (("Model Parameters", "model_param"), ("Tuning Grid", "model_hyperparam")):
             name = self.config["param"][key]
@@ -475,6 +475,8 @@ class GUI:
                     raise ValueError("Validation and test fractions must be positive and sum to less than 1.")
                 if not 0 < config["threshold"]["corr"] <= 1 or not 0 <= config["seed"] < 2**32:
                     raise ValueError("Invalid correlation threshold or seed.")
+                if not 1 <= config["feature_count"] <= 52:
+                    raise ValueError("Feature count must be between 1 and 52.")
                 for key in ("model_param", "model_hyperparam"):
                     model = values[self.config["param"][key]]
                     for param in ("learning_rate", "max_depth", "n_estimators", "scale_pos_weight"):

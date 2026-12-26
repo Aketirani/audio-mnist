@@ -32,6 +32,7 @@ split:
   test: 0.10
 threshold:
   corr: 0.95
+feature_count: 15
 target: "gender"
 labels: ["Female", "Male"]
 predicted: "predicted"

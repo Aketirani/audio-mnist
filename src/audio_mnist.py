@@ -11,7 +11,7 @@ from src.data.data_splitting import DataSplitting
 from src.utilities.data_visualization import DataVisualization
 from src.data.feature_engineering import FeatureEngineering
 from src.models.model_prediction import ModelPrediction
-from src.models.model_training import ModelTraining
+from src.models.model_training import FeatureSelector, ModelTraining
 from src.utilities.postgres import PostgresManager
 from src.utilities.setup import Setup
 
@@ -39,6 +39,25 @@ class AudioMNIST:
             self.config_file["split"]["test"],
             self.seed,
         )
+
+    def _model_params(self):
+        params = self.SU.read_file(
+            self.SU.set_model_path(), self.config_file["param"]["model_param"]
+        )
+        return {**params, "random_state": self.seed}
+
+    def _feature_selector(self):
+        return FeatureSelector(
+            self.config_file["threshold"]["corr"],
+            self.config_file.get("feature_count"),
+            self._model_params(),
+        )
+
+    def _selected_columns(self, train):
+        target = self.config_file["target"]
+        features = train.drop(columns=[target, "speaker_id"])
+        selector = self._feature_selector().fit(features, train[target])
+        return selector.columns_ + ["speaker_id", target]
 
     def DataPrepare(self):
         print("Data Preparation...")
@@ -102,17 +121,14 @@ class AudioMNIST:
         )
         target = self.config_file["target"]
         df = self.FE.categorize_column_values(df, target)
-        excluded = [target] + (["speaker_id"] if "speaker_id" in df else [])
-
-        # Select features from training data only, then apply to all recordings.
         train, _, _ = self._split(df)
-        train = self.FE.remove_constant_columns(train, excluded)
-        corr_matrix = self.FE.pearson_correlation(train, excluded)
-        selected = self.FE.remove_correlated_columns(
-            train, self.config_file["threshold"]["corr"], excluded
+        columns = self._selected_columns(train)
+        df = df[columns]
+        descriptive = df.drop(columns=["speaker_id"])
+        corr_matrix = self.FE.pearson_correlation(
+            train[columns], [target, "speaker_id"]
         )
-        descriptive = df[train.columns].drop(columns=["speaker_id"], errors="ignore")
-        df = df[selected.columns]
+        print(f"Selected acoustic features: {len(columns) - 2}")
         df.to_csv(
             os.path.join(
                 self.SU.set_data_path(), self.config_file["data"]["engineered"]
@@ -140,10 +156,7 @@ class AudioMNIST:
         target = self.config_file["target"]
         raw = self.FE.categorize_column_values(raw, target)
         train, _, _ = self._split(raw)
-        excluded = [target, "speaker_id"]
-        selected = self.FE.remove_constant_columns(train, excluded)
-        selected = self.FE.remove_correlated_columns(selected, self.config_file["threshold"]["corr"], excluded)
-        expected = raw[selected.columns]
+        expected = raw[self._selected_columns(train)]
         if not df.equals(expected):
             # CSV round trips can introduce tiny floating-point differences.
             try:
@@ -195,7 +208,7 @@ class AudioMNIST:
             self.y_val,
             groups=self.train_df["speaker_id"],
             seed=self.seed,
-            threshold=self.config_file["threshold"]["corr"],
+            selector=self._feature_selector(),
         )
         self.MT.save_best_params(
             self.SU.set_result_path(), self.config_file["result"]["model_param_best"]
@@ -203,11 +216,7 @@ class AudioMNIST:
 
     def ModelTrain(self):
         print("Model Training...")
-        self.MT.set_params_fit(
-            self.SU.read_file(
-                self.SU.set_model_path(), self.config_file["param"]["model_param"]
-            )
-        )
+        self.MT.set_params_fit(self._model_params())
         if hasattr(self.MT, "grid"):
             self.MT.set_params_fit(self.MT.grid.best_params_)
         self.MT.set_params_fit({"random_state": self.seed})

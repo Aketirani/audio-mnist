@@ -7,26 +7,12 @@ from sklearn.metrics import accuracy_score, balanced_accuracy_score
 from sklearn.model_selection import StratifiedGroupKFold
 
 from src.data.data_splitting import DataSplitting
-from src.data.feature_engineering import FeatureEngineering
+from src.data.feature_engineering import FeatureEngineering, rank_features, select_columns
 from src.utilities.setup import Setup
 
 
 COUNTS = (10, 15, 20, 25, None)
 TOLERANCE = 0.0025
-
-
-def rank_features(model, columns):
-    """Rank training features by total XGBoost split gain."""
-    gains = model.get_booster().get_score(importance_type="total_gain")
-    return sorted(columns, key=lambda name: -gains.get(name, 0))
-
-
-def select_columns(columns, ranking, count):
-    """Keep the original column order for consistent model fitting."""
-    if count is None:
-        return list(columns)
-    selected = set(ranking[:count])
-    return [name for name in columns if name in selected]
 
 
 def speaker_accuracy(labels, predictions, groups):

@@ -6,7 +6,7 @@ Audio is resampled to 8 kHz and padded to one second. For samples $x_n$, the mea
 
 ## Speaker-Level Evaluation
 
-Stratify speakers by gender into 80% training, 10% validation and 10% test sets. Remove constant features and features with absolute Pearson correlation above the configured threshold. Apply the retained columns to validation and test data.
+Stratify speakers by gender into 80% training, 10% validation and 10% test sets. Remove constant features and features with absolute Pearson correlation above the configured threshold. Rank the remaining features by total XGBoost split gain and retain the configured number (15 by default). Fit the selection on training speakers and apply the retained columns to validation and test data.
 
 ## XGBoost
 

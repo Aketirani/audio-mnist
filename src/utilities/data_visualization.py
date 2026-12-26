@@ -76,19 +76,21 @@ class DataVisualization:
 
     def plot_corr_matrix(self, corr_matrix: pd.DataFrame, plot_name: str) -> None:
         """Plots the correlation matrix and saves it."""
-        plt.figure(figsize=(18, 16))
+        width = min(18, max(8, len(corr_matrix) * 0.65))
+        plt.figure(figsize=(width, width * 0.9))
         sns.heatmap(
             corr_matrix,
             annot=True,
             fmt=".2f",
             cmap="coolwarm",
             center=0,
-            annot_kws={"size": 6},
+            annot_kws={"size": 9 if len(corr_matrix) <= 20 else 6},
             cbar_kws={"shrink": 0.8},
         )
         plt.title("Correlation Matrix")
-        plt.xticks(fontsize=7, rotation=90)
-        plt.yticks(fontsize=7, rotation=0)
+        font_size = 9 if len(corr_matrix) <= 20 else 7
+        plt.xticks(fontsize=font_size, rotation=90)
+        plt.yticks(fontsize=font_size, rotation=0)
         plt.gca().set_aspect("equal", adjustable="box")
         self._save_plot(plot_name)
 
@@ -130,7 +132,7 @@ class DataVisualization:
         self, df: pd.DataFrame, plot_name: str, target_column: str
     ) -> None:
         """Plots the column distribution with respect to the target column and saves it."""
-        numeric_columns = df.select_dtypes(include=np.number).columns
+        numeric_columns = df.drop(columns=[target_column]).select_dtypes(include=np.number).columns
         num_columns = len(numeric_columns)
         num_rows = (num_columns + 1) // 2
         palette = sns.color_palette(["#2563EB", "#EA580C"], n_colors=df[target_column].nunique())
@@ -158,7 +160,7 @@ class DataVisualization:
         self, df: pd.DataFrame, plot_name: str, target_column: str
     ) -> None:
         """Plots the box plot with respect to the target column and saves it."""
-        numeric_columns = df.select_dtypes(include=np.number).columns
+        numeric_columns = df.drop(columns=[target_column]).select_dtypes(include=np.number).columns
         num_columns = len(numeric_columns)
         num_rows = (num_columns + 1) // 2
         palette = sns.color_palette(["#2563EB", "#EA580C"], n_colors=df[target_column].nunique())

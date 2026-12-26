@@ -3,12 +3,8 @@ from unittest.mock import Mock
 
 import pandas as pd
 
-from src.models.feature_reduction import (
-    choose_candidate,
-    rank_features,
-    select_columns,
-    speaker_accuracy,
-)
+from src.data.feature_engineering import rank_features, select_columns
+from src.models.feature_reduction import choose_candidate, speaker_accuracy
 
 
 class TestFeatureReduction(unittest.TestCase):

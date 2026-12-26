@@ -104,7 +104,7 @@ Audio is resampled to 8 kHz. A total of 52 acoustic features describe the time d
 | Stage | Method |
 | --- | --- |
 | Data Splitting | Speaker-disjoint training, validation and test sets (80/10/10) |
-| Feature Engineering | Selection of 49 acoustic features |
+| Feature Engineering | Selection of 15 acoustic features by XGBoost importance |
 | Model Tuning | Five-fold stratified group cross-validation |
 | Model Training | XGBoost with early stopping and validation-based threshold selection |
 | Model Prediction | Classification of recordings from unseen speakers |
@@ -133,10 +133,10 @@ Evaluation on 3,000 recordings from six unseen speakers:
 
 | Metric | Score |
 | --- | ---: |
-| Recording accuracy | 99.03% |
-| Balanced accuracy | 99.18% |
+| Recording accuracy | 99.13% |
+| Balanced accuracy | 98.76% |
 | Speaker accuracy | 100.00% |
 
 ## 💡 Conclusion
 
-The combination of statistical, pitch and spectral envelope features with XGBoost achieves 99.03% recording accuracy and 99.18% balanced accuracy.
+The combination of statistical, pitch and spectral envelope features with XGBoost achieves 99.13% recording accuracy and 98.76% balanced accuracy.

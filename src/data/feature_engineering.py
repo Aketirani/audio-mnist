@@ -38,3 +38,17 @@ class FeatureEngineering:
         """Encode female as 0 and male as 1."""
         df[column_name] = df[column_name].map({"female": 0, "male": 1})
         return df
+
+
+def rank_features(model, columns):
+    """Rank training features by total XGBoost split gain."""
+    gains = model.get_booster().get_score(importance_type="total_gain")
+    return sorted(columns, key=lambda name: -gains.get(name, 0))
+
+
+def select_columns(columns, ranking, count):
+    """Keep the original column order for consistent model fitting."""
+    if count is None:
+        return list(columns)
+    selected = set(ranking[:count])
+    return [name for name in columns if name in selected]
