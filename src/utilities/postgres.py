@@ -4,7 +4,7 @@ from contextlib import closing
 import psycopg2
 from psycopg2 import sql
 
-from src.setup import Setup
+from src.utilities.setup import Setup
 
 
 class PostgresManager:
