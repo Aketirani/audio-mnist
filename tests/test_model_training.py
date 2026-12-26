@@ -95,3 +95,7 @@ class TestModelTraining(unittest.TestCase):
     def test_create_log_df(self):
         result_df = self.model_train.create_log_df(self.log_data)
         pd.testing.assert_frame_equal(result_df, self.expected_df)
+
+    def test_grid_search_requires_speaker_ids(self):
+        with self.assertRaisesRegex(ValueError, "Speaker IDs required"):
+            self.model_train.grid_search(pd.DataFrame({"feature": [0, 1]}), pd.Series([0, 1]), groups=None)

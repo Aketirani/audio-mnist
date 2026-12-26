@@ -56,3 +56,10 @@ class TestFeatureEngineering(unittest.TestCase):
         )
         self.assertIn(self.gender_column[0], result.columns)
         self.assertEqual(result[self.gender_column[0]].tolist(), [1, 0, 1, 0, 1, 0])
+
+    def test_invalid_gender_is_rejected(self):
+        df = self.df.copy()
+        df.loc[0, "gender"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "Gender labels must be female or male"):
+            self.feature_engineering.categorize_column_values(df, "gender")
+        self.assertEqual(df.loc[0, "gender"], "unknown")

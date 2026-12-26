@@ -65,13 +65,11 @@ class ModelTraining:
         """Set grid search hyperparameters for model tuning."""
         self.grid_params = grid_params
 
-    def grid_search(self, X_train, y_train, X_val, y_val, groups=None, seed=42):
+    def grid_search(self, X_train, y_train, groups, seed=42):
         """Tune the fixed features using speaker-disjoint cross-validation."""
-        cv = (
-            StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
-            if groups is not None
-            else 3
-        )
+        if groups is None:
+            raise ValueError("Speaker IDs required for model tuning.")
+        cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
         self.model.set_params(random_state=seed)
         grid = GridSearchCV(
             self.model, self.grid_params, cv=cv, scoring="balanced_accuracy",
@@ -83,10 +81,6 @@ class ModelTraining:
         """Saves the best parameters of the best score of a model in a yaml file."""
         with open(os.path.join(file_path, file_name), "w", encoding="utf-8") as f:
             yaml.safe_dump(self.grid.best_params_, f, sort_keys=False)
-
-    def feature_importance(self) -> np.ndarray:
-        """Calculates the feature importance of the model."""
-        return self.model.feature_importances_
 
     @staticmethod
     def create_log_df(log_data: dict) -> pd.DataFrame:

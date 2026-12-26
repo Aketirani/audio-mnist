@@ -14,5 +14,8 @@ class FeatureEngineering:
     @staticmethod
     def categorize_column_values(df: pd.DataFrame, column_name: str) -> pd.DataFrame:
         """Encode female as 0 and male as 1."""
-        df[column_name] = df[column_name].map({"female": 0, "male": 1})
+        labels = df[column_name].map({"female": 0, "male": 1})
+        if labels.isna().any():
+            raise ValueError("Gender labels must be female or male.")
+        df[column_name] = labels
         return df
