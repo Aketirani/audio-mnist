@@ -1,13 +1,15 @@
 **Model Features**
 
-Time-domain features: mean, standard deviation, median, minimum, maximum, quartiles, skewness, kurtosis, zero-crossing rate and entropy.
+Frequency domain: med_f, skew_f (median and skewness of FFT magnitude).
 
-Frequency-domain features: FFT magnitude statistics, spectral flatness and spectral centroid (Hz).
+Time domain: min_t, max_t, kurt_t (minimum, maximum and kurtosis).
 
-Voice features: median and standard deviation of YIN pitch, mean spectral bandwidth and roll-off, and mean and standard deviation of 13 mel-frequency cepstral coefficients (MFCCs).
+Pitch: pitch_median, pitch_std (median and standard deviation of YIN pitch).
 
-The prepared dataset contains 52 acoustic features. Feature selection retains 15 acoustic features in the current experiment.
+MFCC means: mfcc_2_mean, mfcc_5_mean, mfcc_7_mean, mfcc_11_mean, mfcc_12_mean.
 
-Constant and highly correlated features are removed, then the remaining features are ranked by XGBoost split gain. The final feature columns are stored in data/data_engineered.csv.
+MFCC standard deviations: mfcc_4_std, mfcc_7_std, mfcc_8_std.
+
+Each recording contains 15 acoustic features. Feature subsets were compared using speaker-disjoint cross-validation and validation performance.
 
 Gender is the target (0 = Female, 1 = Male). Speaker ID is metadata, not a model feature.

@@ -16,7 +16,7 @@
 
 This project classifies voice recordings using statistical, pitch and spectral envelope features. The object-oriented application covers:
 
-- **Data processing:** Audio preparation, feature extraction and feature selection.
+- **Data processing:** Audio preparation, feature extraction and label encoding.
 - **Machine learning:** Data splitting, model tuning, training and prediction.
 - **Data management:** Visualization and PostgreSQL integration.
 
@@ -97,14 +97,14 @@ See [Mathematical Formulation](docs/methodology.md) for feature extraction, spea
 
 ### Feature Extraction
 
-Audio is resampled to 8 kHz. A total of 52 acoustic features describe the time domain, frequency domain, pitch and spectral envelope.
+Audio is resampled to 8 kHz. An experiment comparing feature subsets selected 15 acoustic features as the smallest set maintaining comparable performance. Only these 15 features are extracted.
 
 ### Evaluation Pipeline
 
 | Stage | Method |
 | --- | --- |
 | Data Splitting | Speaker-disjoint training, validation and test sets (80/10/10) |
-| Feature Engineering | Selection of 15 acoustic features by XGBoost importance |
+| Feature Engineering | Gender encoding and feature visualization |
 | Model Tuning | Five-fold stratified group cross-validation |
 | Model Training | XGBoost with early stopping and validation-based threshold selection |
 | Model Prediction | Classification of recordings from unseen speakers |

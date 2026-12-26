@@ -349,14 +349,14 @@ class GUI:
         for title, rows in (
             ("Dataset", [
                 ("Audio", "30,000 recordings of spoken digits from 60 speakers."),
-                ("Prepared", "52 acoustic features extracted from each recording."),
-                ("Engineered", f"Up to {self.parameters['config']['feature_count']} selected acoustic features."),
+                ("Prepared", "15 acoustic features extracted from each recording."),
+                ("Engineered", "15 acoustic features with encoded gender labels."),
                 ("Predicted", "3,000 test recordings from six unseen speakers."),
             ]),
             ("Model Features", [
-                ("Time Domain", "Statistical measures, zero-crossing rate and entropy."),
-                ("Frequency Domain", "FFT statistics, spectral flatness and centroid."),
-                ("Voice Features", "Pitch, spectral bandwidth, roll-off and 13 MFCC means and standard deviations."),
+                ("Time Domain", "Minimum, maximum and kurtosis."),
+                ("Frequency Domain", "Median and skewness of FFT magnitude."),
+                ("Voice Features", "Pitch median and standard deviation, and eight MFCC statistics."),
             ]),
             ("Classification", [
                 ("Target", "Female (0) and Male (1)."),
@@ -415,8 +415,8 @@ class GUI:
         form.bind("<Configure>", resize_form)
         canvas.bind("<Configure>", resize_form)
         groups = [
-            ("Data Splitting & Feature Engineering", "config",
-             [("split", "val"), ("split", "test"), ("seed",), ("threshold", "corr"), ("feature_count",)]),
+            ("Data Splitting", "config",
+             [("split", "val"), ("split", "test"), ("seed",)]),
         ]
         for title, key in (("Model Parameters", "model_param"), ("Tuning Grid", "model_hyperparam")):
             name = self.config["param"][key]
@@ -431,8 +431,9 @@ class GUI:
             )
             row += 1
             for key in keys:
-                label = {"val": "Validation Fraction", "test": "Test Fraction",
-                         "corr": "Correlation Threshold"}.get(key[-1], key[-1].replace("_", " ").title())
+                label = {"val": "Validation Fraction", "test": "Test Fraction"}.get(
+                    key[-1], key[-1].replace("_", " ").title()
+                )
                 self.label(form, label, bold=True, size=10).grid(row=row, column=0, sticky="w")
                 entry = ttk.Entry(form)
                 entry.grid(row=row, column=1, sticky="ew", pady=1)
@@ -473,10 +474,8 @@ class GUI:
                 val, test = config["split"]["val"], config["split"]["test"]
                 if not (0 < val < 1 and 0 < test < 1 and val + test < 1):
                     raise ValueError("Validation and test fractions must be positive and sum to less than 1.")
-                if not 0 < config["threshold"]["corr"] <= 1 or not 0 <= config["seed"] < 2**32:
-                    raise ValueError("Invalid correlation threshold or seed.")
-                if not 1 <= config["feature_count"] <= 52:
-                    raise ValueError("Feature count must be between 1 and 52.")
+                if not 0 <= config["seed"] < 2**32:
+                    raise ValueError("Invalid seed.")
                 for key in ("model_param", "model_hyperparam"):
                     model = values[self.config["param"][key]]
                     for param in ("learning_rate", "max_depth", "n_estimators", "scale_pos_weight"):

@@ -11,7 +11,7 @@ from src.data.data_splitting import DataSplitting
 from src.utilities.data_visualization import DataVisualization
 from src.data.feature_engineering import FeatureEngineering
 from src.models.model_prediction import ModelPrediction
-from src.models.model_training import FeatureSelector, ModelTraining
+from src.models.model_training import ModelTraining
 from src.utilities.postgres import PostgresManager
 from src.utilities.setup import Setup
 
@@ -46,18 +46,15 @@ class AudioMNIST:
         )
         return {**params, "random_state": self.seed}
 
-    def _feature_selector(self):
-        return FeatureSelector(
-            self.config_file["threshold"]["corr"],
-            self.config_file.get("feature_count"),
-            self._model_params(),
+    def _read_prepared(self):
+        df = pd.read_csv(
+            os.path.join(self.SU.set_data_path(), self.config_file["data"]["prepared"])
         )
-
-    def _selected_columns(self, train):
         target = self.config_file["target"]
-        features = train.drop(columns=[target, "speaker_id"])
-        selector = self._feature_selector().fit(features, train[target])
-        return selector.columns_ + ["speaker_id", target]
+        columns = [*self.DP.feature_columns, "speaker_id", target]
+        if df.columns.tolist() != columns:
+            raise ValueError("Prepared dataset is outdated. Run Data Preparation first.")
+        return self.FE.categorize_column_values(df, target)
 
     def DataPrepare(self):
         print("Data Preparation...")
@@ -76,9 +73,7 @@ class AudioMNIST:
                 voice_features = self.DP.feature_creation_voice(audio_data)
                 audio_data = self.DP.zero_pad(audio_data)
                 fft_data = self.DP.fft_data(audio_data)
-                features = self.DP.feature_creation_frequency_domain(
-                    fft_data, self.DP.target_sr
-                )
+                features = self.DP.feature_creation_frequency_domain(fft_data)
                 features.update(self.DP.feature_creation_time_domain(audio_data))
                 features.update(voice_features)
                 features["speaker_id"] = int(vp)
@@ -116,19 +111,12 @@ class AudioMNIST:
 
     def FeatureEngineer(self):
         print("Feature Engineering...")
-        df = pd.read_csv(
-            os.path.join(self.SU.set_data_path(), self.config_file["data"]["prepared"])
-        )
+        df = self._read_prepared()
         target = self.config_file["target"]
-        df = self.FE.categorize_column_values(df, target)
         train, _, _ = self._split(df)
-        columns = self._selected_columns(train)
-        df = df[columns]
         descriptive = df.drop(columns=["speaker_id"])
-        corr_matrix = self.FE.pearson_correlation(
-            train[columns], [target, "speaker_id"]
-        )
-        print(f"Selected acoustic features: {len(columns) - 2}")
+        corr_matrix = self.FE.pearson_correlation(train, [target, "speaker_id"])
+        print(f"Acoustic features: {len(self.DP.feature_columns)}")
         df.to_csv(
             os.path.join(
                 self.SU.set_data_path(), self.config_file["data"]["engineered"]
@@ -152,17 +140,13 @@ class AudioMNIST:
                 self.SU.set_data_path(), self.config_file["data"]["engineered"]
             )
         )
-        raw = pd.read_csv(os.path.join(self.SU.set_data_path(), self.config_file["data"]["prepared"]))
-        target = self.config_file["target"]
-        raw = self.FE.categorize_column_values(raw, target)
-        train, _, _ = self._split(raw)
-        expected = raw[self._selected_columns(train)]
+        expected = self._read_prepared()
         if not df.equals(expected):
             # CSV round trips can introduce tiny floating-point differences.
             try:
                 pd.testing.assert_frame_equal(df, expected, check_exact=False)
             except AssertionError as error:
-                raise ValueError("Feature selection is stale. Run Feature Engineering first.") from error
+                raise ValueError("Engineered dataset is outdated. Run Feature Engineering first.") from error
         self.train_df, self.val_df, self.test_df = self._split(df)
         self.split_signature = hashlib.sha256(
             pd.util.hash_pandas_object(df, index=True).values.tobytes()
@@ -195,20 +179,13 @@ class AudioMNIST:
                 self.config_file["param"]["model_hyperparam"],
             )
         )
-        raw = pd.read_csv(os.path.join(self.SU.set_data_path(), self.config_file["data"]["prepared"]))
-        target = self.config_file["target"]
-        raw = self.FE.categorize_column_values(raw, target)
-        raw = raw.loc[self.train_df.index]
-        if not raw["speaker_id"].equals(self.train_df["speaker_id"]):
-            raise ValueError("Prepared and engineered datasets differ. Run Feature Engineering first.")
         self.MT.grid_search(
-            raw.drop(columns=[target, "speaker_id"]),
-            raw[target],
+            self.X_train,
+            self.y_train,
             self.X_val,
             self.y_val,
             groups=self.train_df["speaker_id"],
             seed=self.seed,
-            selector=self._feature_selector(),
         )
         self.MT.save_best_params(
             self.SU.set_result_path(), self.config_file["result"]["model_param_best"]

@@ -1,44 +1,12 @@
 import json
 import os
-from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
 import yaml
-from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.metrics import balanced_accuracy_score
 from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
-from sklearn.pipeline import Pipeline
 from xgboost import XGBClassifier
-
-from src.data.feature_engineering import FeatureEngineering, rank_features, select_columns
-
-
-class FeatureSelector(BaseEstimator, TransformerMixin):
-    """Learn feature selection independently in each training fold."""
-
-    def __init__(self, threshold=0.95, feature_count=None, ranking_params=None):
-        self.threshold = threshold
-        self.feature_count = feature_count
-        self.ranking_params = ranking_params
-
-    def fit(self, X, y=None):
-        selected = FeatureEngineering.remove_constant_columns(X, [])
-        selected = FeatureEngineering.remove_correlated_columns(
-            selected, self.threshold, []
-        )
-        self.columns_ = selected.columns.tolist()
-        if self.feature_count is not None:
-            if self.feature_count < 1:
-                raise ValueError("Feature count must be positive.")
-            if len(self.columns_) > self.feature_count:
-                model = XGBClassifier(**(self.ranking_params or {})).fit(selected, y)
-                ranking = rank_features(model, self.columns_)
-                self.columns_ = select_columns(self.columns_, ranking, self.feature_count)
-        return self
-
-    def transform(self, X):
-        return X[self.columns_]
 
 
 class ModelTraining:
@@ -97,34 +65,19 @@ class ModelTraining:
         """Set grid search hyperparameters for model tuning."""
         self.grid_params = grid_params
 
-    def grid_search(
-        self, X_train, y_train, X_val, y_val, groups=None, seed=42,
-        threshold=0.95, selector=None,
-    ):
-        """Tune on training data only, keeping speakers together in cross-validation."""
+    def grid_search(self, X_train, y_train, X_val, y_val, groups=None, seed=42):
+        """Tune the fixed features using speaker-disjoint cross-validation."""
         cv = (
             StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
             if groups is not None
             else 3
         )
         self.model.set_params(random_state=seed)
-        selector = selector if selector is not None else FeatureSelector(threshold)
-        params = {"model__" + key: value for key, value in self.grid_params.items()}
-        # Cache each fold's selected features rather than fitting the ranking
-        # model again for every combination in the tuning grid.
-        with TemporaryDirectory() as cache:
-            pipeline = Pipeline(
-                [("features", selector), ("model", self.model)], memory=cache
-            )
-            grid = GridSearchCV(
-                pipeline, params, cv=cv, scoring="balanced_accuracy",
-                n_jobs=1, verbose=2, error_score="raise"
-            )
-            self.grid = grid.fit(X_train, y_train, groups=groups)
-        self.grid.best_params_ = {
-            key.removeprefix("model__"): value
-            for key, value in self.grid.best_params_.items()
-        }
+        grid = GridSearchCV(
+            self.model, self.grid_params, cv=cv, scoring="balanced_accuracy",
+            n_jobs=1, verbose=2, error_score="raise"
+        )
+        self.grid = grid.fit(X_train, y_train, groups=groups)
 
     def save_best_params(self, file_path: str, file_name: str) -> None:
         """Saves the best parameters of the best score of a model in a yaml file."""
