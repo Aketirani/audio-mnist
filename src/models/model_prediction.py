@@ -21,14 +21,13 @@ class ModelPrediction:
         """Make predictions on test data using a loaded pre-trained model."""
         threshold = model_object.get_booster().attr("decision_threshold")
         predictions = (model_object.predict_proba(X_test)[:, 1] >= float(threshold or 0.5)).astype(int)
-        return pd.Series(predictions)
+        return pd.Series(predictions, index=X_test.index)
 
     @staticmethod
     def evaluate_predictions(y_test: np.ndarray, y_pred: np.ndarray) -> float:
         """Evaluate predictions and return model accuracy."""
-        predictions = [round(value) for value in y_pred]
-        accuracy = accuracy_score(y_test, predictions)
+        accuracy = accuracy_score(y_test, y_pred)
         print(f"Model Accuracy: {accuracy:.2%}")
-        print(f"Balanced Accuracy: {balanced_accuracy_score(y_test, predictions):.2%}")
-        print(classification_report(y_test, predictions, labels=[0, 1], target_names=["Female", "Male"], zero_division=0))
+        print(f"Balanced Accuracy: {balanced_accuracy_score(y_test, y_pred):.2%}")
+        print(classification_report(y_test, y_pred, labels=[0, 1], target_names=["Female", "Male"], zero_division=0))
         return accuracy

@@ -1,6 +1,5 @@
 import librosa
 import numpy as np
-import pandas as pd
 import scipy.io.wavfile as wavf
 import scipy.stats
 
@@ -107,48 +106,3 @@ class DataPreparation:
             "mfcc_11_mean": float(mfcc[10].mean()),
             "mfcc_12_mean": float(mfcc[11].mean()),
         }
-
-    @staticmethod
-    def normalize_features(features: dict) -> dict:
-        """Normalize the features by min-max normalization."""
-        minimum, maximum = min(features.values()), max(features.values())
-        for key in features:
-            features[key] = (
-                (features[key] - minimum) / (maximum - minimum)
-                if maximum != minimum
-                else 0.0
-            )
-        return features
-
-    @staticmethod
-    def add_column_dict(df: dict, column_name: str, value: str) -> pd.DataFrame:
-        """Add column and value to the dictionary and convert to Dataframe."""
-        df[column_name] = value
-        df = pd.DataFrame([df], index=[0])
-        return df
-
-    @staticmethod
-    def add_column_df(df: pd.DataFrame, column_name: str, value: str) -> pd.DataFrame:
-        """Add column and value to the DataFrame."""
-        df[column_name] = value
-        return df
-
-    @staticmethod
-    def remove_column(df: pd.DataFrame, column: str) -> pd.DataFrame:
-        """Remove a column from DataFrame."""
-        if column in df.columns:
-            df = df.drop([column], axis=1)
-        else:
-            raise ValueError(f"{column} not found in DataFrame")
-        return df
-
-    @staticmethod
-    def column_value_counts(df: pd.DataFrame, column: str) -> pd.Series:
-        """Returns the value counts of a given column in a DataFrame."""
-        return df[column].value_counts()
-
-    @staticmethod
-    def reset_index(df: pd.DataFrame) -> pd.DataFrame:
-        """Reset index of a DataFrame and drop old index."""
-        df.reset_index(drop=True, inplace=True)
-        return df

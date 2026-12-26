@@ -8,10 +8,10 @@ import pandas as pd
 
 from src.data.data_preparation import DataPreparation
 from src.data.data_splitting import DataSplitting
-from src.utilities.data_visualization import DataVisualization
 from src.data.feature_engineering import FeatureEngineering
 from src.models.model_prediction import ModelPrediction
 from src.models.model_training import ModelTraining
+from src.utilities.data_visualization import DataVisualization
 from src.utilities.postgres import PostgresManager
 from src.utilities.setup import Setup
 
@@ -42,7 +42,7 @@ class AudioMNIST:
 
     def _model_params(self):
         params = self.SU.read_file(
-            self.SU.set_model_path(), self.config_file["param"]["model_param"]
+            self.SU.set_param_path(), self.config_file["param"]["model_param"]
         )
         return {**params, "random_state": self.seed}
 
@@ -67,7 +67,7 @@ class AudioMNIST:
         for i, folder in enumerate(folders, 1):
             audio_files = sorted(glob.glob(os.path.join(folder, "*.wav")))
             for file in audio_files:
-                dig, vp, rep = self.SU.extract_file_info(file)
+                _, vp, _ = self.SU.extract_file_info(file)
                 fs, audio_data = self.DP.read_audio(file)
                 audio_data = self.DP.resample_data(fs, audio_data)
                 voice_features = self.DP.feature_creation_voice(audio_data)
@@ -82,19 +82,6 @@ class AudioMNIST:
                 ]
                 rows.append(features)
 
-                self.DV.plot_audio(
-                    self.DP.target_sr,
-                    audio_data,
-                    self.config_file["plot"]["audio"].format(dig, vp, rep),
-                    0,
-                )
-                self.DV.plot_stft(
-                    self.DP.target_sr,
-                    audio_data,
-                    self.config_file["plot"]["stft"].format(dig, vp, rep),
-                    0,
-                )
-                self.DV.play_audio(file, 0)
             self.SU.loop_progress(i, len(folders))
 
         if not rows:
@@ -175,15 +162,13 @@ class AudioMNIST:
         print("Model Tuning...")
         self.MT.set_params_grid(
             self.SU.read_file(
-                self.SU.set_model_path(),
+                self.SU.set_param_path(),
                 self.config_file["param"]["model_hyperparam"],
             )
         )
         self.MT.grid_search(
             self.X_train,
             self.y_train,
-            self.X_val,
-            self.y_val,
             groups=self.train_df["speaker_id"],
             seed=self.seed,
         )
@@ -193,10 +178,10 @@ class AudioMNIST:
 
     def ModelTrain(self):
         print("Model Training...")
-        self.MT.set_params_fit(self._model_params())
+        params = self._model_params()
         if hasattr(self.MT, "grid"):
-            self.MT.set_params_fit(self.MT.grid.best_params_)
-        self.MT.set_params_fit({"random_state": self.seed})
+            params.update(self.MT.grid.best_params_)
+        self.MT.set_params_fit(params)
         self.MT.fit(
             self.X_train,
             self.y_train,
@@ -252,9 +237,7 @@ class AudioMNIST:
 
         y_pred = self.MP.predict(self.MT.model, self.X_test)
 
-        df = self.DP.reset_index(self.test_df)
-
-        df = self.DP.add_column_df(df, self.config_file["predicted"], y_pred)
+        df = self.test_df.assign(**{self.config_file["predicted"]: y_pred})
 
         df.to_csv(
             os.path.join(
@@ -282,13 +265,13 @@ class AudioMNIST:
 
     def SavePostgres(self):
         print("Save to PostgreSQL...")
-        self.pgs_file = self.PM.read_config()
-        for name in ("prepared", "engineered", "predicted"):
-            path = os.path.join(self.SU.set_data_path(), self.config_file["data"][name])
-            table = self.pgs_file["table"][name]
-            self.PM.drop_table(table)
-            self.PM.create_table_from_csv(path, table, self.config_file["target"])
-            self.PM.write_csv_to_table(path, table)
+        tables = self.PM.read_config()["table"]
+        files = {
+            tables[name]: os.path.join(self.SU.set_data_path(), self.config_file["data"][name])
+            for name in ("prepared", "engineered", "predicted")
+        }
+        self.PM.replace_tables(files, self.config_file["target"])
+
 
 
 def main():
@@ -307,55 +290,20 @@ def main():
         default="postgres.yaml",
         help="Postgres File",
     )
-    parser.add_argument(
-        "-d",
-        "--data_prep",
-        type=str,
-        default="true",
-        help="Data Preparation",
+    modes = (
+        ("-d", "--data_prep", "Data Preparation", "true"),
+        ("-f", "--feat_eng", "Feature Engineering", "true"),
+        ("-s", "--data_split", "Data Splitting", "true"),
+        ("-u", "--model_tune", "Model Tuning", "true"),
+        ("-t", "--model_train", "Model Training", "true"),
+        ("-p", "--model_pred", "Model Prediction", "true"),
+        ("-q", "--save_sql", "Save to PostgreSQL", "false"),
     )
-    parser.add_argument(
-        "-f",
-        "--feat_eng",
-        type=str,
-        default="true",
-        help="Feature Engineering",
-    )
-    parser.add_argument(
-        "-s",
-        "--data_split",
-        type=str,
-        default="true",
-        help="Data Splitting",
-    )
-    parser.add_argument(
-        "-u",
-        "--model_tune",
-        type=str,
-        default="true",
-        help="Model Tuning",
-    )
-    parser.add_argument(
-        "-t",
-        "--model_train",
-        type=str,
-        default="true",
-        help="Model Training",
-    )
-    parser.add_argument(
-        "-p",
-        "--model_pred",
-        type=str,
-        default="true",
-        help="Model Prediction",
-    )
-    parser.add_argument(
-        "-q",
-        "--save_sql",
-        type=str,
-        default="false",
-        help="Save To PostgreSQL",
-    )
+    for short, long, description, default in modes:
+        parser.add_argument(
+            short, long, type=str.lower, choices=("true", "false"),
+            default=default, help=description,
+        )
     args = parser.parse_args()
 
     AM = AudioMNIST(args.cfg_file, args.pgs_file)

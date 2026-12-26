@@ -86,7 +86,7 @@ audio-mnist/
 | `audio/01/` – `audio/60/` | Audio recordings |
 | `audio/audioMNIST_meta.txt` | Speaker metadata |
 | `data/data_prepared.csv` | Extracted acoustic features |
-| `data/data_engineered.csv` | Selected features |
+| `data/data_engineered.csv` | Features with encoded labels |
 | `data/data_predicted.csv` | Model predictions |
 
 See the [plots](plots/) for feature distributions and correlations.

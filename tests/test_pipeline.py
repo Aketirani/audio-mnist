@@ -29,7 +29,7 @@ class TestPipeline(unittest.TestCase):
         mt = ModelTraining()
         mt.set_params_fit({"n_jobs": 1, "random_state": 42})
         mt.set_params_grid({"n_estimators": [3, 5], "max_depth": [2]})
-        mt.grid_search(X, y, Xv, yv, groups=train.speaker_id)
+        mt.grid_search(X, y, groups=train.speaker_id)
         self.assertEqual(mt.grid.cv.n_splits, 5)
         for fit, holdout in mt.grid.cv.split(X, y, train.speaker_id):
             self.assertFalse(set(train.speaker_id.iloc[fit]) & set(train.speaker_id.iloc[holdout]))

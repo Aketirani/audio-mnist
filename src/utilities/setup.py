@@ -59,14 +59,8 @@ class Setup:
     def set_result_path(self) -> str:
         return self._path("results")
 
-    def set_test_path(self) -> str:
-        return self._path("tests")
-
     def set_txt_path(self) -> str:
         return self._path("docs")
-
-    def set_model_path(self) -> str:
-        return self.set_param_path()
 
     @staticmethod
     def loop_progress(index: int, total: int, show_every: int = 1):

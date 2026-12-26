@@ -245,7 +245,7 @@ class GUI:
         self.progress.pack(fill=tk.X, pady=(0, 5))
 
         actions = tk.Frame(footer, bg=self.colors["white"])
-        actions.pack( fill=tk.X)
+        actions.pack(fill=tk.X)
         self.run_button = self.button(
             actions, "Run", self.run_pipeline, color=self.colors["run"]
         )
@@ -351,7 +351,7 @@ class GUI:
                 ("Audio", "30,000 recordings of spoken digits from 60 speakers."),
                 ("Prepared", "15 acoustic features extracted from each recording."),
                 ("Engineered", "15 acoustic features with encoded gender labels."),
-                ("Predicted", "3,000 test recordings from six unseen speakers."),
+                ("Predicted", "Recordings from the held-out test speakers."),
             ]),
             ("Model Features", [
                 ("Time Domain", "Minimum, maximum and kurtosis."),
@@ -532,7 +532,7 @@ class GUI:
             params = self.SU.read_file(
                 self.SU.set_result_path(), self.config["result"]["model_param_best"]
             )
-            lines.append("Saved Best Parameters")
+            lines.append("Saved Best Parameters (Last Tuning)")
             lines.extend(f"{key}: {value}" for key, value in params.items())
         except (OSError, ValueError) as error:
             lines.append(f"Tuning results unavailable: {error}")
@@ -645,7 +645,7 @@ class GUI:
             )
             self.plot_photo = ImageTk.PhotoImage(image)
         self.plot_label.config(image=self.plot_photo)
-        self.plot_count.config(text=f"{os.path.splitext(os.path.basename(self.plot_files[self.plot_index]))[0].replace(chr(95), chr(32)).title()}  ·  {self.plot_index + 1} / {len(self.plot_files)}")
+        self.plot_count.config(text=f"{os.path.splitext(os.path.basename(self.plot_files[self.plot_index]))[0].replace('_', ' ').title()}  ·  {self.plot_index + 1} / {len(self.plot_files)}")
 
     def toggle_mode(self, index):
         self.selected[index] = not self.selected[index]
@@ -679,6 +679,8 @@ class GUI:
         self.output_text.config(state=tk.DISABLED)
 
     def log(self, message):
+        if os.environ.get("AUDIOMNIST_LOG") == "1":
+            print(message, end="", flush=True)
         self.output_text.config(state=tk.NORMAL)
         self.output_text.insert(tk.END, message)
         self.output_text.see(tk.END)
