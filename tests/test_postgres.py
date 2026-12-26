@@ -17,16 +17,17 @@ class TestPostgresManager(unittest.TestCase):
         self.files = {}
         for table in ("prepared", "engineered", "predicted"):
             path = Path(folder.name) / f"{table}.csv"
-            path.write_text("feature,gender\n1,0\n", encoding="utf-8")
+            path.write_text("feature,gender\n1,0\n", encoding="utf-8", newline="\n")
             self.files[table] = path
 
     def test_replace_tables_uses_one_transaction(self):
+        self.files["predicted"].write_bytes(b"feature,gender\r\n1,0\r\n")
         contents = []
         self.cursor.copy_expert.side_effect = lambda query, file: contents.append(file.read())
         self.manager.replace_tables(self.files, "gender")
         self.manager._connect_to_database.assert_called_once()
         self.assertEqual(self.cursor.execute.call_count, 6)
-        self.assertEqual(contents, ["feature,gender\n1,0\n"] * 3)
+        self.assertEqual(contents, ["feature,gender\n1,0\n"] * 2 + ["feature,gender\r\n1,0\r\n"])
         self.connection.__exit__.assert_called_once_with(None, None, None)
         self.connection.close.assert_called_once()
 
