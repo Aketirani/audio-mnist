@@ -2,6 +2,7 @@ import unittest
 
 import numpy as np
 import pandas as pd
+import scipy.stats
 
 from src.data.data_preparation import DataPreparation
 
@@ -32,30 +33,13 @@ class TestDataPreparation(unittest.TestCase):
         self.audio_data = np.array([0.1, 0.2, 0.3, 0.4])
         self.fft_data = np.array([1 + 0.0j, -0.2 + 0.2j, -0.2 + 0.0j, -0.2 - 0.2j])
         self.feature_dict_t = {
-            "mean_t": 0,
-            "std_t": 10,
-            "med_t": 20,
-            "q25_t": 30,
-            "q75_t": 40,
-            "min_t": 50,
-            "max_t": 60,
-            "skew_t": 70,
-            "kurt_t": 80,
-            "zeroxrate_t": 90,
-            "entropy_t": 100,
+            "min_t": 0.1, "max_t": 0.4,
+            "kurt_t": scipy.stats.kurtosis(self.audio_data),
         }
+        magnitude = np.abs(self.fft_data)
         self.feature_dict_f = {
-            "mean_f": 0,
-            "std_f": 10,
-            "med_f": 20,
-            "q25_f": 30,
-            "q75_f": 40,
-            "min_f": 50,
-            "max_f": 60,
-            "skew_f": 70,
-            "kurt_f": 80,
-            "sfm_f": 90,
-            "cent_f": 100,
+            "med_f": np.median(magnitude),
+            "skew_f": scipy.stats.skew(magnitude),
         }
         self.df = pd.DataFrame({"A": [1, 2, 3], "B": [4, 5, 6], "C": [7, 8, 9]})
         self.column_name = "D"
@@ -74,6 +58,19 @@ class TestDataPreparation(unittest.TestCase):
         with self.assertRaises(ValueError):
             DataPreparation(2).zero_pad(self.audio_data)
 
+    def test_zero_pad_local_rng(self):
+        preparation = DataPreparation(32)
+        rng = np.random.RandomState(42)
+        reference = np.random.RandomState(42)
+        state = np.random.get_state()
+        for length in range(1, 32):
+            audio = np.arange(1, length + 1)
+            expected = np.zeros(32)
+            offset = reference.randint(0, 32 - length)
+            expected[offset : offset + length] = audio
+            np.testing.assert_array_equal(preparation.zero_pad(audio, rng), expected)
+        np.testing.assert_equal(np.random.get_state(), state)
+
     def test_fft_data(self):
         fft_of_data = self.data_preparation.fft_data(self.audio_data)
         self.assertTrue(np.allclose(fft_of_data, self.fft_data))
@@ -82,19 +79,24 @@ class TestDataPreparation(unittest.TestCase):
         filtered = self.data_preparation.bandpass_filter(self.fft_data, 0.4, 0.6)
         np.testing.assert_allclose(filtered, [0, self.fft_data[1], 0, self.fft_data[3]])
 
-    def test_spectral_centroid(self):
-        sample_rate = 8000
-        tone = np.sin(2 * np.pi * 500 * np.arange(sample_rate) / sample_rate)
-        features = self.data_preparation.feature_creation_frequency_domain(
-            np.fft.fft(tone), sample_rate
+    def test_fixed_feature_schema(self):
+        preparation = DataPreparation()
+        time = np.arange(8000) / 8000
+        tone = np.sin(2 * np.pi * 180 * time)
+        features = preparation.feature_creation_frequency_domain(
+            preparation.fft_data(tone)
         )
-        self.assertAlmostEqual(features["cent_f"], 500, places=5)
+        features.update(preparation.feature_creation_time_domain(tone))
+        features.update(preparation.feature_creation_voice(tone))
+        self.assertEqual(tuple(features), DataPreparation.feature_columns)
+        self.assertEqual(len(features), 15)
+        self.assertTrue(np.isfinite(list(features.values())).all())
 
     def test_feature_creation_time_domain(self):
         features = self.data_preparation.feature_creation_time_domain(self.audio_data)
         self.assertEqual(set(features.keys()), self.feature_dict_t.keys())
-        self.assertAlmostEqual(features["mean_t"], 0.25)
-        self.assertAlmostEqual(features["std_t"], np.std(self.audio_data))
+        for key, expected in self.feature_dict_t.items():
+            self.assertAlmostEqual(features[key], expected)
         self.assertTrue(np.isfinite(list(features.values())).all())
 
     def test_feature_creation_frequency_domain(self):
@@ -102,6 +104,8 @@ class TestDataPreparation(unittest.TestCase):
             self.fft_data
         )
         self.assertEqual(set(features.keys()), self.feature_dict_f.keys())
+        for key, expected in self.feature_dict_f.items():
+            self.assertAlmostEqual(features[key], expected)
         self.assertTrue(np.isfinite(list(features.values())).all())
 
     def test_resample_preserves_frequency(self):

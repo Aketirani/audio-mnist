@@ -4,31 +4,9 @@ import os
 import numpy as np
 import pandas as pd
 import yaml
-from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.metrics import balanced_accuracy_score
 from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
-from sklearn.pipeline import Pipeline
 from xgboost import XGBClassifier
-
-from src.data.feature_engineering import FeatureEngineering
-
-
-class FeatureSelector(BaseEstimator, TransformerMixin):
-    """Learn feature selection independently in each training fold."""
-
-    def __init__(self, threshold=0.95):
-        self.threshold = threshold
-
-    def fit(self, X, y=None):
-        selected = FeatureEngineering.remove_constant_columns(X, [])
-        selected = FeatureEngineering.remove_correlated_columns(
-            selected, self.threshold, []
-        )
-        self.columns_ = selected.columns.tolist()
-        return self
-
-    def transform(self, X):
-        return X[self.columns_]
 
 
 class ModelTraining:
@@ -87,34 +65,22 @@ class ModelTraining:
         """Set grid search hyperparameters for model tuning."""
         self.grid_params = grid_params
 
-    def grid_search(self, X_train, y_train, X_val, y_val, groups=None, seed=42, threshold=0.95):
-        """Tune on training data only, keeping speakers together in cross-validation."""
-        cv = (
-            StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
-            if groups is not None
-            else 3
-        )
+    def grid_search(self, X_train, y_train, groups, seed=42):
+        """Tune the fixed features using speaker-disjoint cross-validation."""
+        if groups is None:
+            raise ValueError("Speaker IDs required for model tuning.")
+        cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
         self.model.set_params(random_state=seed)
-        pipeline = Pipeline([("features", FeatureSelector(threshold)), ("model", self.model)])
-        params = {"model__" + key: value for key, value in self.grid_params.items()}
         grid = GridSearchCV(
-            pipeline, params, cv=cv, scoring="balanced_accuracy",
+            self.model, self.grid_params, cv=cv, scoring="balanced_accuracy",
             n_jobs=1, verbose=2, error_score="raise"
         )
         self.grid = grid.fit(X_train, y_train, groups=groups)
-        self.grid.best_params_ = {
-            key.removeprefix("model__"): value
-            for key, value in self.grid.best_params_.items()
-        }
 
     def save_best_params(self, file_path: str, file_name: str) -> None:
         """Saves the best parameters of the best score of a model in a yaml file."""
         with open(os.path.join(file_path, file_name), "w", encoding="utf-8") as f:
             yaml.safe_dump(self.grid.best_params_, f, sort_keys=False)
-
-    def feature_importance(self) -> np.ndarray:
-        """Calculates the feature importance of the model."""
-        return self.model.feature_importances_
 
     @staticmethod
     def create_log_df(log_data: dict) -> pd.DataFrame:

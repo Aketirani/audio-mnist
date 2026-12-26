@@ -16,7 +16,7 @@
 
 This project classifies voice recordings using statistical, pitch and spectral envelope features. The object-oriented application covers:
 
-- **Data processing:** Audio preparation, feature extraction and feature selection.
+- **Data processing:** Audio preparation, feature extraction and label encoding.
 - **Machine learning:** Data splitting, model tuning, training and prediction.
 - **Data management:** Visualization and PostgreSQL integration.
 
@@ -86,7 +86,7 @@ audio-mnist/
 | `audio/01/` – `audio/60/` | Audio recordings |
 | `audio/audioMNIST_meta.txt` | Speaker metadata |
 | `data/data_prepared.csv` | Extracted acoustic features |
-| `data/data_engineered.csv` | Selected features |
+| `data/data_engineered.csv` | Features with encoded labels |
 | `data/data_predicted.csv` | Model predictions |
 
 See the [plots](plots/) for feature distributions and correlations.
@@ -97,14 +97,14 @@ See [Mathematical Formulation](docs/methodology.md) for feature extraction, spea
 
 ### Feature Extraction
 
-Audio is resampled to 8 kHz. A total of 52 acoustic features describe the time domain, frequency domain, pitch and spectral envelope.
+Audio is resampled to 8 kHz. An experiment comparing feature subsets selected 15 acoustic features as the smallest set maintaining comparable performance. Only these 15 features are extracted.
 
 ### Evaluation Pipeline
 
 | Stage | Method |
 | --- | --- |
 | Data Splitting | Speaker-disjoint training, validation and test sets (80/10/10) |
-| Feature Engineering | Selection of 49 acoustic features |
+| Feature Engineering | Gender encoding and feature visualization |
 | Model Tuning | Five-fold stratified group cross-validation |
 | Model Training | XGBoost with early stopping and validation-based threshold selection |
 | Model Prediction | Classification of recordings from unseen speakers |
@@ -133,10 +133,10 @@ Evaluation on 3,000 recordings from six unseen speakers:
 
 | Metric | Score |
 | --- | ---: |
-| Recording accuracy | 99.03% |
-| Balanced accuracy | 99.18% |
+| Recording accuracy | 99.13% |
+| Balanced accuracy | 98.76% |
 | Speaker accuracy | 100.00% |
 
 ## 💡 Conclusion
 
-The combination of statistical, pitch and spectral envelope features with XGBoost achieves 99.03% recording accuracy and 99.18% balanced accuracy.
+The combination of statistical, pitch and spectral envelope features with XGBoost achieves 99.13% recording accuracy and 98.76% balanced accuracy.

@@ -26,12 +26,9 @@ result:
   model_res: "model_result.yaml"
 text:
   about: "about.txt"
-  cols: "columns.txt"
 split:
   val: 0.10
   test: 0.10
-threshold:
-  corr: 0.95
 target: "gender"
 labels: ["Female", "Male"]
 predicted: "predicted"
