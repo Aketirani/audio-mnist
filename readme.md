@@ -138,7 +138,7 @@ Audio is resampled to 8 kHz. An experiment comparing feature subsets selected 15
 ## 🔁 Flowchart
 
 <p align="center">
-  <img src="assets/flowchart.svg" alt="AudioMNIST application flowchart" width="650" height="650" />
+  <img src="assets/flowchart.svg?v=2" alt="AudioMNIST application flowchart" width="650" height="650" />
 </p>
 
 ## 📈 Results
