@@ -7,7 +7,7 @@ start
 #FEF3C7:Launch Application\n run.py / audio_mnist.sh;
 #E0F2FE:Select Execution Modes & Run;
 partition "src/audio_mnist.py" {
-  #ECFDF5:Data Preparation (15 Features);
+  #ECFDF5:Data Preparation;
   #ECFDF5:Feature Engineering;
   #ECFDF5:Speaker-Level Data Splitting;
   #ECFDF5:Group Cross-Validation and Model Tuning;
