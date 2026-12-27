@@ -5,6 +5,8 @@ import pandas as pd
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, classification_report
 from xgboost import XGBClassifier
 
+from src.utilities.execution_log import log_value
+
 
 class ModelPrediction:
     """This class is used to do model predictions and evaluation."""
@@ -27,7 +29,8 @@ class ModelPrediction:
     def evaluate_predictions(y_test: np.ndarray, y_pred: np.ndarray) -> float:
         """Evaluate predictions and return model accuracy."""
         accuracy = accuracy_score(y_test, y_pred)
-        print(f"Model Accuracy: {accuracy:.2%}")
-        print(f"Balanced Accuracy: {balanced_accuracy_score(y_test, y_pred):.2%}")
+        log_value("Model Accuracy", f"{accuracy:.2%}")
+        log_value("Balanced Accuracy", f"{balanced_accuracy_score(y_test, y_pred):.2%}")
+        print("\nClassification report:")
         print(classification_report(y_test, y_pred, labels=[0, 1], target_names=["Female", "Male"], zero_division=0))
         return accuracy

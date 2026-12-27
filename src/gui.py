@@ -16,6 +16,7 @@ import yaml
 from PIL import Image, ImageDraw, ImageTk
 from sklearn.metrics import balanced_accuracy_score
 
+from src.utilities.execution_log import duration
 from src.utilities.setup import Setup
 
 
@@ -741,7 +742,6 @@ class GUI:
         self.elapsed.config(text="Elapsed: 00:00:00")
         self.stopped = False
         self.messages = queue.SimpleQueue()
-        self.log("Running application...\n")
         self.update_controls()
         threading.Thread(target=self.read_output, daemon=True).start()
         self.root.after(100, self.poll_output)
@@ -770,9 +770,11 @@ class GUI:
                 self.log("".join(batch))
                 self.finish_run(code)
                 return
-            stage = line.strip().removesuffix("...")
-            if stage.lower() == "save to postgresql":
-                stage = "Save to PostgreSQL"
+            heading = line.strip().partition("] ")
+            stage = next(
+                (name for name in self.stages if name.upper() == heading[2]),
+                None,
+            ) if heading[0].startswith("[") and heading[0][1:].isdigit() else None
             if stage in self.stages and self.stages.index(stage) > self.stage_index:
                 self.stage_index = self.stages.index(stage)
                 self.progress.config(value=self.stage_index)
@@ -798,7 +800,8 @@ class GUI:
                 text=f"{len(self.stages)}/{len(self.stages)} Stages Completed"
             )
         self.status.config(text=f"● {status}", fg=color)
-        self.log(f"\n{status}.\n")
+        if code or self.stopped:
+            self.log(f"\n{status}.\nTotal elapsed: {duration(time.monotonic() - self.started)}\n")
         self.history_log.append(
             datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             + "\n"
