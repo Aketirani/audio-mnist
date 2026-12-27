@@ -119,19 +119,25 @@ Audio is resampled to 8 kHz. An experiment comparing feature subsets selected 15
     <tr><th align="left">Stage</th><th align="left">Method</th></tr>
   </thead>
   <tbody>
-    <tr><td>Data Splitting</td><td>Speaker-disjoint training, validation and test sets (80/10/10)</td></tr>
+    <tr><td>Data Preparation</td><td>Audio resampling and acoustic feature extraction</td></tr>
   </tbody>
   <tbody>
     <tr><td>Feature Engineering</td><td>Gender encoding and feature visualization</td></tr>
   </tbody>
   <tbody>
-    <tr><td>Model Tuning</td><td>Five-fold stratified group cross-validation</td></tr>
+    <tr><td>Data Splitting</td><td>Speaker-disjoint training, validation and test sets (80/10/10)</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td>Cross-Validation and Model Tuning</td><td>Five-fold stratified group cross-validation</td></tr>
   </tbody>
   <tbody>
     <tr><td>Model Training</td><td>XGBoost with early stopping and validation-based threshold selection</td></tr>
   </tbody>
   <tbody>
     <tr><td>Model Prediction</td><td>Classification of recordings from unseen speakers</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td>Save to PostgreSQL</td><td>Save prepared, engineered and predicted datasets to PostgreSQL</td></tr>
   </tbody>
 </table>
 
