@@ -12,6 +12,7 @@ from src.data.feature_engineering import FeatureEngineering
 from src.models.model_prediction import ModelPrediction
 from src.models.model_training import ModelTraining
 from src.utilities.data_visualization import DataVisualization
+from src.utilities.execution_log import ExecutionLog, log_progress, log_value
 from src.utilities.postgres import PostgresManager
 from src.utilities.setup import Setup
 
@@ -57,14 +58,12 @@ class AudioMNIST:
         return self.FE.categorize_column_values(df, target)
 
     def DataPrepare(self):
-        print("Data Preparation...")
         meta_data = self.SU.read_file(
             self.SU.set_audio_path(), self.config_file["meta"]
         )
         rows = []
         rng = np.random.RandomState(self.seed)
         folders = sorted(glob.glob(os.path.join(self.SU.set_audio_path(), "*/")))
-        progress_interval = max(1, len(folders) // 10)
         for i, folder in enumerate(folders, 1):
             audio_files = sorted(glob.glob(os.path.join(folder, "*.wav")))
             for file in audio_files:
@@ -83,7 +82,7 @@ class AudioMNIST:
                 ]
                 rows.append(features)
 
-            self.SU.loop_progress(i, len(folders), show_every=progress_interval)
+            log_progress(i, len(folders), 10)
 
         if not rows:
             raise ValueError("No audio recordings found.")
@@ -93,18 +92,21 @@ class AudioMNIST:
             index=False,
         )
         gender_count = df[self.config_file["target"]].value_counts()
-        print(f"Female audio recordings: {gender_count.get('female', 0)}")
-        print(f"Male audio recordings: {gender_count.get('male', 0)}")
-        print(f"Prepared dataset, columns: {df.shape[1]} and rows: {df.shape[0]}")
+        print()
+        log_value("Female recordings", f"{gender_count.get('female', 0):,}")
+        log_value("Male recordings", f"{gender_count.get('male', 0):,}")
+        log_value("Total recordings", f"{len(df):,}")
+        log_value("Total speakers", f"{df.speaker_id.nunique():,}")
 
     def FeatureEngineer(self):
-        print("Feature Engineering...")
         df = self._read_prepared()
         target = self.config_file["target"]
         train, _, _ = self._split(df)
         descriptive = df.drop(columns=["speaker_id"])
         corr_matrix = self.FE.pearson_correlation(train, [target, "speaker_id"])
-        print(f"Acoustic features: {len(self.DP.feature_columns)}")
+        log_value("Acoustic features", len(self.DP.feature_columns))
+        log_value("Dataset columns", df.shape[1])
+        log_value("Dataset rows", f"{len(df):,}")
         df.to_csv(
             os.path.join(
                 self.SU.set_data_path(), self.config_file["data"]["engineered"]
@@ -122,7 +124,6 @@ class AudioMNIST:
         self.DV.plot_corr_matrix(corr_matrix, self.config_file["plot"]["corr_matrix"])
 
     def DataSplit(self):
-        print("Data Splitting...")
         df = pd.read_csv(
             os.path.join(
                 self.SU.set_data_path(), self.config_file["data"]["engineered"]
@@ -143,11 +144,12 @@ class AudioMNIST:
         groups = [set(part["speaker_id"]) for part in (self.train_df, self.val_df, self.test_df)]
         if any(groups[i] & groups[j] for i in range(3) for j in range(i)):
             raise ValueError("Speaker overlap between dataset splits.")
+        print(f"{'Dataset':<12}{'Samples':>10}{'Speakers':>12}{'Ratio':>8}")
         for name, part in zip(
             ("Training", "Validation", "Test"),
             (self.train_df, self.val_df, self.test_df),
         ):
-            print(f"{name} set, columns: {part.shape[1]} and rows: {part.shape[0]}, speakers: {part.speaker_id.nunique()}")
+            print(f"{name:<12}{len(part):>10,}{part.speaker_id.nunique():>12,}{len(part) / len(df):>8.0%}")
         (
             self.X_train,
             self.y_train,
@@ -160,7 +162,6 @@ class AudioMNIST:
         )
 
     def ModelTune(self):
-        print("Model Tuning...")
         self.MT.set_params_grid(
             self.SU.read_file(
                 self.SU.set_param_path(),
@@ -178,11 +179,11 @@ class AudioMNIST:
         )
 
     def ModelTrain(self):
-        print("Model Training...")
         params = self._model_params()
         if hasattr(self.MT, "grid"):
             params.update(self.MT.grid.best_params_)
         self.MT.set_params_fit(params)
+        print("Training model...", flush=True)
         self.MT.fit(
             self.X_train,
             self.y_train,
@@ -191,7 +192,9 @@ class AudioMNIST:
         )
 
         self.MT.model.get_booster().set_attr(audio_split=self.split_signature)
-        print(f"Validation decision threshold: {self.MT.model.get_booster().attr('decision_threshold')}")
+        log_value("Decision threshold", self.MT.model.get_booster().attr("decision_threshold"))
+        log_value("Best iteration", self.MT.model.best_iteration + 1)
+        print("Saving model and generating training plots...", flush=True)
         self.MT.save_model_object(
             self.SU.set_result_path(),
             self.config_file["result"]["model_obj"],
@@ -225,53 +228,59 @@ class AudioMNIST:
             self.config_file["plot"]["model_acc"],
         )
 
-    def ModelPredict(self):
-        print("Model Prediction...")
-        self.MT.model = self.MP.load_model(
-            self.SU.set_result_path(), self.config_file["result"]["model_obj"]
-        )
-
-        if self.MT.model.get_booster().attr("audio_split") != self.split_signature:
-            raise ValueError(
-                "Saved model does not match this data split. Run Model Training first."
+    def ModelPredict(self, log=None):
+        log = log or ExecutionLog()
+        with log.section("Model Prediction"):
+            print("Predicting test dataset...", flush=True)
+            self.MT.model = self.MP.load_model(
+                self.SU.set_result_path(), self.config_file["result"]["model_obj"]
             )
 
-        y_pred = self.MP.predict(self.MT.model, self.X_test)
+            if self.MT.model.get_booster().attr("audio_split") != self.split_signature:
+                raise ValueError(
+                    "Saved model does not match this data split. Run Model Training first."
+                )
 
-        df = self.test_df.assign(**{self.config_file["predicted"]: y_pred})
+            y_pred = self.MP.predict(self.MT.model, self.X_test)
 
-        df.to_csv(
-            os.path.join(
-                self.SU.set_data_path(), self.config_file["data"]["predicted"]
-            ),
-            index=False,
-        )
+            df = self.test_df.assign(**{self.config_file["predicted"]: y_pred})
 
-        self.DV.plot_confusion_matrix(
-            self.y_test,
-            y_pred,
-            self.config_file["labels"],
-            self.config_file["plot"]["conf_matrix"],
-        )
-        self.DV.plot_shapley_summary(
-            self.MT.model,
-            self.X_test,
-            self.config_file["plot"]["shap_sum"],
-        )
+        with log.section("Model Evaluation"):
+            self.MP.evaluate_predictions(self.y_test, y_pred)
+            speaker_results = df.groupby("speaker_id")[[self.config_file["target"], self.config_file["predicted"]]].mean()
+            speaker_accuracy = (speaker_results[self.config_file["target"]] == (speaker_results[self.config_file["predicted"]] >= 0.5)).mean()
+            log_value("Speaker Accuracy", f"{speaker_accuracy:.2%}")
 
-        self.MP.evaluate_predictions(self.y_test, y_pred)
-        speaker_results = df.groupby("speaker_id")[[self.config_file["target"], self.config_file["predicted"]]].mean()
-        speaker_accuracy = (speaker_results[self.config_file["target"]] == (speaker_results[self.config_file["predicted"]] >= 0.5)).mean()
-        print(f"Speaker Accuracy: {speaker_accuracy:.2%}")
+        with log.section("Results"):
+            print("Saving predictions and generating evaluation plots...", flush=True)
+            df.to_csv(
+                os.path.join(
+                    self.SU.set_data_path(), self.config_file["data"]["predicted"]
+                ),
+                index=False,
+            )
+
+            self.DV.plot_confusion_matrix(
+                self.y_test,
+                y_pred,
+                self.config_file["labels"],
+                self.config_file["plot"]["conf_matrix"],
+            )
+            self.DV.plot_shapley_summary(
+                self.MT.model,
+                self.X_test,
+                self.config_file["plot"]["shap_sum"],
+            )
+            print("Results saved successfully.", flush=True)
 
     def SavePostgres(self):
-        print("Save to PostgreSQL...")
         tables = self.PM.read_config()["table"]
         files = {
             tables[name]: os.path.join(self.SU.set_data_path(), self.config_file["data"][name])
             for name in ("prepared", "engineered", "predicted")
         }
         self.PM.replace_tables(files, self.config_file["target"])
+        print("Database tables saved successfully.", flush=True)
 
 
 
@@ -307,34 +316,36 @@ def main():
         )
     args = parser.parse_args()
 
-    AM = AudioMNIST(args.cfg_file, args.pgs_file)
-
-    data_split_required = (
-        args.model_train == "true"
-        or args.model_tune == "true"
-        or args.model_pred == "true"
-    )
-
-    if args.data_prep == "true":
-        AM.DataPrepare()
-
-    if args.feat_eng == "true":
-        AM.FeatureEngineer()
-
-    if args.data_split == "true" or data_split_required:
-        AM.DataSplit()
-
-    if args.model_tune == "true":
-        AM.ModelTune()
-
-    if args.model_train == "true":
-        AM.ModelTrain()
-
-    if args.model_pred == "true":
-        AM.ModelPredict()
-
-    if args.save_sql == "true":
-        AM.SavePostgres()
+    log = ExecutionLog()
+    log.banner("AUDIO MNIST")
+    status = "Failed"
+    try:
+        AM = AudioMNIST(args.cfg_file, args.pgs_file)
+        data_split_required = any(
+            flag == "true" for flag in (args.model_train, args.model_tune, args.model_pred)
+        )
+        stages = (
+            (args.data_prep == "true", "Data Preparation", AM.DataPrepare),
+            (args.feat_eng == "true", "Feature Engineering", AM.FeatureEngineer),
+            (args.data_split == "true" or data_split_required, "Data Splitting", AM.DataSplit),
+            (args.model_tune == "true", "Model Tuning", AM.ModelTune),
+            (args.model_train == "true", "Model Training", AM.ModelTrain),
+        )
+        for enabled, name, execute in stages:
+            if enabled:
+                with log.section(name):
+                    execute()
+        if args.model_pred == "true":
+            AM.ModelPredict(log)
+        if args.save_sql == "true":
+            with log.section("Save to PostgreSQL"):
+                AM.SavePostgres()
+        status = "Completed"
+    except KeyboardInterrupt:
+        status = "Stopped"
+        raise
+    finally:
+        log.summary(status)
 
 
 if __name__ == "__main__":

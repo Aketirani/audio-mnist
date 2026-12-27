@@ -99,3 +99,31 @@ class TestModelTraining(unittest.TestCase):
     def test_grid_search_requires_speaker_ids(self):
         with self.assertRaisesRegex(ValueError, "Speaker IDs required"):
             self.model_train.grid_search(pd.DataFrame({"feature": [0, 1]}), pd.Series([0, 1]), groups=None)
+
+    def test_grid_progress_preserves_scores(self):
+        import io
+        from contextlib import redirect_stdout
+        from sklearn.model_selection import GridSearchCV
+        from sklearn.tree import DecisionTreeClassifier
+
+        X = pd.DataFrame({"feature": list(range(60))})
+        y = pd.Series([i % 2 for i in range(60)])
+        groups = pd.Series(range(60))
+        self.model_train.model = DecisionTreeClassifier()
+        params = {"max_depth": list(range(1, 7)), "min_samples_leaf": list(range(1, 7))}
+        self.model_train.set_params_grid(params)
+        with redirect_stdout(io.StringIO()) as output:
+            self.model_train.grid_search(X, y, groups)
+        actual = self.model_train.grid
+        baseline = GridSearchCV(
+            DecisionTreeClassifier(random_state=42), params, cv=actual.cv,
+            scoring="balanced_accuracy", n_jobs=1, error_score="raise",
+        ).fit(X, y, groups=groups)
+        self.assertEqual(actual.best_params_, baseline.best_params_)
+        self.assertEqual(actual.best_score_, baseline.best_score_)
+        self.assertEqual(actual.cv_results_["mean_test_score"].tolist(),
+                         baseline.cv_results_["mean_test_score"].tolist())
+        lines = [line for line in output.getvalue().splitlines() if line.startswith("Progress:")]
+        self.assertEqual(len(lines), 5)
+        self.assertEqual(lines, [f"Progress: {percent:>3}% ({percent * 180 // 100}/180)"
+                                 for percent in range(20, 101, 20)])

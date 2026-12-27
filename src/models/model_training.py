@@ -4,9 +4,11 @@ import os
 import numpy as np
 import pandas as pd
 import yaml
-from sklearn.metrics import balanced_accuracy_score
-from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
+from sklearn.metrics import balanced_accuracy_score, get_scorer
+from sklearn.model_selection import GridSearchCV, ParameterGrid, StratifiedGroupKFold
 from xgboost import XGBClassifier
+
+from src.utilities.execution_log import log_progress, log_value
 
 
 class ModelTraining:
@@ -71,11 +73,34 @@ class ModelTraining:
             raise ValueError("Speaker IDs required for model tuning.")
         cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
         self.model.set_params(random_state=seed)
+        candidates = len(ParameterGrid(self.grid_params))
+        total = cv.get_n_splits() * candidates
+        log_value("Model", "XGBoost")
+        log_value("Cross-validation folds", cv.get_n_splits())
+        log_value("Parameter combinations", candidates)
+        log_value("Total fits", total)
+        print()
+        score = get_scorer("balanced_accuracy")
+        completed = 0
+
+        def score_with_progress(estimator, X, y):
+            nonlocal completed
+            result = score(estimator, X, y)
+            completed += 1
+            log_progress(completed, total, 20)
+            return result
+
         grid = GridSearchCV(
-            self.model, self.grid_params, cv=cv, scoring="balanced_accuracy",
-            n_jobs=1, verbose=2, error_score="raise"
+            self.model, self.grid_params, cv=cv, scoring=score_with_progress,
+            n_jobs=1, verbose=0, error_score="raise"
         )
         self.grid = grid.fit(X_train, y_train, groups=groups)
+        print("\nBest hyperparameters:")
+        labels = {"max_depth": "Maximum depth", "n_estimators": "Estimators",
+                  "scale_pos_weight": "Scale positive weight"}
+        for name, value in self.grid.best_params_.items():
+            log_value("  " + labels.get(name, name.replace("_", " ").capitalize()), value)
+        log_value("CV balanced accuracy", f"{self.grid.best_score_:.2%}")
 
     def save_best_params(self, file_path: str, file_name: str) -> None:
         """Saves the best parameters of the best score of a model in a yaml file."""

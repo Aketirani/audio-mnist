@@ -29,7 +29,7 @@ class TestModelPrediction(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as output:
             accuracy = self.model_predict.evaluate_predictions(self.y_test, self.y_pred)
         self.assertAlmostEqual(accuracy, 2 / 3)
-        self.assertIn("Balanced Accuracy: 75.00%", output.getvalue())
+        self.assertIn("Balanced Accuracy       : 75.00%", output.getvalue())
         self.assertIn("Female", output.getvalue())
         self.assertIn("Male", output.getvalue())
 
