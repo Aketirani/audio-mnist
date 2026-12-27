@@ -10,7 +10,7 @@ partition "src/audio_mnist.py" {
   #ECFDF5:Data Preparation;
   #ECFDF5:Feature Engineering;
   #ECFDF5:Data Splitting;
-  #ECFDF5:Group Cross-Validation and Model Tuning;
+  #ECFDF5:Cross-Validation and Model Tuning;
   #ECFDF5:Model Training;
   #ECFDF5:Model Prediction;
   #ECFDF5:Save to PostgreSQL;
