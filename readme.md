@@ -81,13 +81,26 @@ audio-mnist/
 
 [AudioMNIST](https://github.com/soerenab/AudioMNIST) contains 30,000 recordings of spoken digits (0–9) from 60 speakers.
 
-| File | Description |
-| --- | --- |
-| `audio/01/` – `audio/60/` | Audio recordings |
-| `audio/audioMNIST_meta.txt` | Speaker metadata |
-| `data/data_prepared.csv` | Extracted acoustic features |
-| `data/data_engineered.csv` | Features with encoded labels |
-| `data/data_predicted.csv` | Model predictions |
+<table>
+  <thead>
+    <tr><th align="left">File</th><th align="left">Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>audio/01/</code> – <code>audio/60/</code></td><td>Audio recordings</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td><code>audio/audioMNIST_meta.txt</code></td><td>Speaker metadata</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td><code>data/data_prepared.csv</code></td><td>Extracted acoustic features</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td><code>data/data_engineered.csv</code></td><td>Features with encoded labels</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td><code>data/data_predicted.csv</code></td><td>Model predictions</td></tr>
+  </tbody>
+</table>
 
 See the [plots](plots/) for feature distributions and correlations.
 
@@ -101,13 +114,26 @@ Audio is resampled to 8 kHz. An experiment comparing feature subsets selected 15
 
 ### Evaluation Pipeline
 
-| Stage | Method |
-| --- | --- |
-| Data Splitting | Speaker-disjoint training, validation and test sets (80/10/10) |
-| Feature Engineering | Gender encoding and feature visualization |
-| Model Tuning | Five-fold stratified group cross-validation |
-| Model Training | XGBoost with early stopping and validation-based threshold selection |
-| Model Prediction | Classification of recordings from unseen speakers |
+<table>
+  <thead>
+    <tr><th align="left">Stage</th><th align="left">Method</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Data Splitting</td><td>Speaker-disjoint training, validation and test sets (80/10/10)</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td>Feature Engineering</td><td>Gender encoding and feature visualization</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td>Model Tuning</td><td>Five-fold stratified group cross-validation</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td>Model Training</td><td>XGBoost with early stopping and validation-based threshold selection</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td>Model Prediction</td><td>Classification of recordings from unseen speakers</td></tr>
+  </tbody>
+</table>
 
 ## 🔁 Flowchart
 
@@ -117,25 +143,73 @@ Audio is resampled to 8 kHz. An experiment comparing feature subsets selected 15
 
 ## 📈 Results
 
-### Learning Curve
-
-<p align="center">
-  <img src="plots/model_accuracy.png" alt="Training and validation accuracy" width="600" />
-</p>
-
-### Confusion Matrix
-
-<p align="center">
-  <img src="plots/confusion_matrix.png" alt="Model prediction confusion matrix" width="550" height="450" />
-</p>
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top">
+        <strong>Feature Distributions</strong><br />
+        <a href="plots/column_distribution.png"><img src="plots/column_distribution.png" alt="Feature Distributions" width="350" /></a>
+      </td>
+      <td align="center" valign="top">
+        <strong>Feature Box Plots</strong><br />
+        <a href="plots/column_box.png"><img src="plots/column_box.png" alt="Feature Box Plots" width="350" /></a>
+      </td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td align="center" valign="top">
+        <strong>Correlation Matrix</strong><br />
+        <a href="plots/correlation_matrix.png"><img src="plots/correlation_matrix.png" alt="Correlation Matrix" width="350" /></a>
+      </td>
+      <td align="center" valign="top">
+        <strong>Feature Importance</strong><br />
+        <a href="plots/feature_importance.png"><img src="plots/feature_importance.png" alt="Feature Importance" width="350" /></a>
+      </td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td align="center" valign="top">
+        <strong>Model Accuracy</strong><br />
+        <a href="plots/model_accuracy.png"><img src="plots/model_accuracy.png" alt="Model Accuracy" width="350" /></a>
+      </td>
+      <td align="center" valign="top">
+        <strong>Model Loss</strong><br />
+        <a href="plots/model_loss.png"><img src="plots/model_loss.png" alt="Model Loss" width="350" /></a>
+      </td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td align="center" valign="top">
+        <strong>Confusion Matrix</strong><br />
+        <a href="plots/confusion_matrix.png"><img src="plots/confusion_matrix.png" alt="Confusion Matrix" width="350" /></a>
+      </td>
+      <td align="center" valign="top">
+        <strong>SHAP Summary</strong><br />
+        <a href="plots/shapley_summary.png"><img src="plots/shapley_summary.png" alt="SHAP Summary" width="350" /></a>
+      </td>
+    </tr>
+  </tbody>
+</table>
 
 Evaluation on 3,000 recordings from six unseen speakers:
 
-| Metric | Score |
-| --- | ---: |
-| Recording accuracy | 99.13% |
-| Balanced accuracy | 98.76% |
-| Speaker accuracy | 100.00% |
+<table>
+  <thead>
+    <tr><th align="left">Metric</th><th align="right">Score</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Recording accuracy</td><td align="right">99.13%</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td>Balanced accuracy</td><td align="right">98.76%</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td>Speaker accuracy</td><td align="right">100.00%</td></tr>
+  </tbody>
+</table>
 
 ## 💡 Conclusion
 
